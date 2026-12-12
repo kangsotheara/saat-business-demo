@@ -7,9 +7,10 @@ import { DeliveryAddressPicker } from './delivery-address-screen';
 import { displayDay, locale, translate } from './i18n';
 import { currencyForMarket, markets } from './markets';
 import type { Currency, Order, OrderLine, Supply } from './models';
-import { demoService } from './service';
+import { useScreenState } from './screen-state';
+import { demoService, readPhoto } from './service';
 import {
-  canEditSupplyDelivery, changeSupplyDelivery, googleMapsPin, normalizeDeliveryPhone, quoteSupplyDelivery,
+  advanceOrder, canEditSupplyDelivery, changeSupplyDelivery, orderTotal, pricedCart, validPhoto, googleMapsPin, normalizeDeliveryPhone, quoteSupplyDelivery,
   snapshotSupplyLine, supplyLinePrice, supplyOrderStages, supplyOrderSubtotal, supplyPaymentProviders, supplyPrice,
 } from './supply-orders';
 import { Badge, DataList, Empty, Field, FilterBar, IconTile, LinkButton, Notice, ProductArt, Section, ShoppingCart } from './ui';
@@ -60,8 +61,8 @@ function SupplyCartButton({ compact = false }: { compact?: boolean }) {
 export function SupplyCatalog({ history = false }: { history?: boolean }) {
   const { data, state, t, lang, go } = useApp();
   const { currency } = useSupplyCurrency();
-  const [tab, setTab] = useState(history ? 'historyOrders' : 'shop');
-  const [kind, setKind] = useState('all');
+  const [tab, setTab] = useScreenState('catalog', history ? 'historyOrders' : 'shop');
+  const [kind, setKind] = useScreenState('kind','all');
   const items = data.supplies.filter(supply => kind === 'all' || supply.kinds.includes(kind as Supply['kinds'][number]));
   return <>
     <div className="toolbar"><FilterBar value={tab} onChange={setTab} options={['shop', 'historyOrders'].map(value => ({ value, label: t(value) }))}/>
@@ -71,7 +72,7 @@ export function SupplyCatalog({ history = false }: { history?: boolean }) {
       <div className="stack compact">{data.orders.map(order => <OrderRow order={order} key={order.id}/>)}</div> : <Empty/> : <>
       <div className="toolbar supply-toolbar">
         <select className="full" value={kind} aria-label={t('typeFilter')} onChange={event => setKind(event.target.value)}>
-          <option value="all">{t('allTypes')}</option>{kinds.map(kind => <option key={kind} value={kind}>{t(kind)}</option>)}
+          <option value="all">{t('allTypes')}</option>{kinds.filter(kind => data.supplies.some(item => item.kinds.includes(kind))).map(kind => <option key={kind} value={kind}>{t(kind)}</option>)}
         </select>
         <SupplyCurrencyPicker/>
       </div>
@@ -161,7 +162,7 @@ export function Cart() {
       }, ...old.alerts] : old.alerts,
     });
     toast(t('orderPlaced'));
-    go('order-payment/' + order.id);
+    go('order-payment/' + order.id, { replace: true });
   }
 
   if (!lines.length) return <Empty message={t('emptyCart')} action={<LinkButton label={t('shop')} to="supplies"/>}/>;
@@ -209,10 +210,75 @@ export function Cart() {
   </>;
 }
 
+function OrderStep({ order }: { order: Order }) {
+  const { state, sampleOrders, set, t, toast, go, today } = useApp();
+  const [proof, setProof] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const { id, status } = order;
+  const amount = orderTotal(order);
+  const receipt = state.orders.find(item => item.id === id) ?? sampleOrders.find(item => item.id === id);
+  const next = supplyOrderStages[supplyOrderStages.indexOf(status) + 1];
+  if (!receipt || !next || amount === undefined || receipt.currency !== order.currency || receipt.status !== status ||
+    orderTotal(receipt) !== amount || receipt.market !== state.market) return null;
+  const payment = status === 'awaitingPayment';
+  function advance() {
+    if (amount === undefined) return;
+    const at = new Date().toISOString();
+    const alertId = demoService.makeId('A');
+    set(old => {
+      if (old.market !== state.market) return old;
+      const current = old.orders.find(item => item.id === id) ?? sampleOrders.find(item => item.id === id);
+      if (!current || current.currency !== order.currency) return old;
+      const updated = advanceOrder(current, old.market, status, amount, at, proof);
+      if (updated === current) return old;
+      return { ...old, orders: [updated, ...old.orders.filter(item => item.id !== id)],
+        alerts: old.preferences.noticeOrder ? [{
+          id: alertId, category: 'orders', code: updated.status, day: today, destination: 'order/' + id, context: id,
+        }, ...old.alerts] : old.alerts };
+    });
+    toast(t(next));
+    if (payment) {
+      if (window.history.state?.previous === 'order/' + id) window.history.back();
+      else go('order/' + id, { replace: true });
+    }
+  }
+  if (payment) return <button type="button" className="primary full" onClick={advance}>{t('simulateReceipt')}</button>;
+  return <details className="card dispatch-preview">
+    <summary><Truck size={16}/>{t('dispatchPreview')}</summary>
+    <div className="stack compact">
+      <p className="section-note">{t('dispatchNote')}</p>
+      {status === 'shipping' && <>
+        <Field label={t('deliveryProof')}><input type="file" accept="image/*" disabled={busy} onChange={async event => {
+          const photo = event.target.files?.[0];
+          setProof(''); setError(false);
+          if (!photo) return;
+          if (photo.size > 5 * 1024 * 1024 || !photo.type.startsWith('image/')) { setError(true); return; }
+          setBusy(true);
+          try {
+            const encoded = await readPhoto(photo);
+            if (validPhoto(encoded)) setProof(encoded);
+            else setError(true);
+          } catch { setError(true); }
+          finally { setBusy(false); }
+        }}/></Field>
+        {error && <Notice>{t('photoError')}</Notice>}
+        {proof && <img src={proof} className="order-proof" alt={t('deliveryProof')}/>}
+      </>}
+      <button type="button" className="secondary full" disabled={busy || error} onClick={advance}>
+        {t('nextStage')} · {t(next)}
+      </button>
+    </div>
+  </details>;
+}
+
 export function OrderPayment({ id }: { id: string }) {
   const { data, state, t } = useApp();
   const order = data.orders.find(item => item.id === id);
-  if (!order || order.status !== 'awaitingPayment' || !order.currency) return <Empty/>;
+  if (!order || !order.currency) return <Empty/>;
+  if (order.status !== 'awaitingPayment') return <div className="card center pad">
+    <Badge code={order.status}/><LinkButton label={t('orderDetails')} to={'order/' + id}/>
+  </div>;
   const currency = order.currency;
   const provider = supplyPaymentProviders[order.market ?? state.market];
   const total = supplyOrderSubtotal(order.lines, currency, data.supplies) + (order.deliveryFee ?? 0);
@@ -222,12 +288,14 @@ export function OrderPayment({ id }: { id: string }) {
     <strong className="order-payment-total">{formatMoney(total, currency)}</strong><small>{order.id} · {currency}</small>
     <img className="qr-image" src={asset('/media/qr/' + provider.qr + '.png')} alt={provider.title + ' ' + t('demoQrImage')}/>
     <Notice tone="info">{t('demoSupplyPayment')}</Notice>
+    <OrderStep order={order}/>
     <LinkButton to={'order/' + id} label={t('orderDetails')}/>
   </div>;
 }
 
 export function OrderDetail({ id }: { id: string }) {
-  const { data, lang, state, t, set, toast } = useApp();
+  const { data, lang, state, t, set, go, toast } = useApp();
+  const { currency: cartCurrency } = useSupplyCurrency();
   const order = data.orders.find(item => item.id === id);
   const [editing, setEditing] = useState(false);
   const [addressId, setAddressId] = useState(order?.deliveryAddress?.id ?? '');
@@ -237,25 +305,33 @@ export function OrderDetail({ id }: { id: string }) {
   const selected = state.deliveryAddresses.find(item => item.id === addressId);
   const canEdit = canEditSupplyDelivery(order) && state.orders.some(item => item.id === id);
   const quote = selected && quoteSupplyDelivery(order.lines, selected.pin, order.market ?? state.market, currency);
+  const nextCart = pricedCart(state.cart, order, data.supplies, cartCurrency);
   const proof = order.status === 'delivered' ? safeProofUrl(order.deliveryProof) : undefined;
   return <>
     <div className="card pad stack compact order-summary-head">
       <div className="toolbar"><strong>{order.id}</strong><Badge code={order.status}/></div>
       <small>{displayDay(lang, order.day, true)} · {currency}</small>
-      {order.status === 'awaitingPayment' && <LinkButton to={'order-payment/' + id} label={t('payOrderQr')}/>}
+      {order.status === 'awaitingPayment' && !editing && <LinkButton to={'order-payment/' + id} label={t('payOrderQr')}/>}
     </div>
+    <OrderTimeline order={order}/>
+    {!editing && order.status !== 'awaitingPayment' && <OrderStep key={order.status} order={order}/>}
     <Section title={t('deliveryAddress')} action={canEdit && !editing &&
       <button className="text-button" onClick={() => setEditing(true)}>{t('editDeliveryAddress')}</button>}>
       <div className="card pad stack compact">
         {editing && canEdit ? <>
           <DeliveryAddressPicker value={addressId} onChange={setAddressId}/>
           {quote !== undefined && <p className="section-note">{t('deliveryFee')} · {formatMoney(quote, currency)}</p>}
+          {quote !== undefined && quote !== order.deliveryFee && <>
+            <strong>{t('totalToPay')} · {formatMoney(subtotal + quote, currency)}</strong>
+            {order.status === 'pendingConfirmation' && <Notice>{t('quoteChanged')}</Notice>}
+          </>}
           <div className="order-inline-actions">
             <button className="secondary" type="button" onClick={() => setEditing(false)}>{t('cancel')}</button>
             <button className="primary" type="button" disabled={!selected || quote === undefined} onClick={() => {
               if (!selected) return;
+              const at = new Date().toISOString();
               set(old => old.market === state.market ? { ...old, orders: old.orders.map(item =>
-                item.id === id ? changeSupplyDelivery(item, selected, state.market) : item) } : old);
+                item.id === id ? changeSupplyDelivery(item, selected, state.market, at) : item) } : old);
               setEditing(false);
               toast(t('saved'));
             }}>{t('saveDeliveryAddress')}</button>
@@ -281,9 +357,15 @@ export function OrderDetail({ id }: { id: string }) {
         ]}/>
       </div>
     </Section>
-    <Section title={t('timeline')}>
-      <OrderTimeline order={order}/>
-    </Section>
+    {order.status === 'delivered' && <div className="card pad stack compact">
+      <p className="section-note">{t('repeatNote')}</p>
+      <button className="secondary full" disabled={!nextCart} onClick={() => {
+        if (!nextCart) return;
+        set(old => old.market === state.market ? { ...old, cart: nextCart } : old);
+        go('cart');
+      }}><ShoppingCart size={16}/>{t('repeatOrder')} · {cartCurrency}</button>
+      {!nextCart && <Notice>{t('cartLimit')}</Notice>}
+    </div>}
     {proof && <Section title={t('deliveryProof')}>
       <div className="card pad"><a href={proof} target="_blank" rel="noreferrer"><img className="order-proof" src={proof} alt={t('deliveryProof')}/></a></div>
     </Section>}
@@ -309,9 +391,10 @@ function OrderTimeline({ order }: { order: Order }) {
   const formatter = new Intl.DateTimeFormat(locale(lang), {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Phnom_Penh',
   });
-  return <ol className="card pad order-timeline">
+  const latest = order.events?.findLastIndex(event => event.status === 'awaitingPayment') ?? 0;
+  return <ol className="card pad order-timeline" aria-label={t('timeline')}>
     {supplyOrderStages.map((stage, index) => {
-      const timestamp = order.events?.find(item => item.status === stage)?.at;
+      const timestamp = order.events?.slice(Math.max(0,latest)).find(item => item.status === stage)?.at;
       const timed = timestamp && Number.isFinite(Date.parse(timestamp));
       return <li key={stage} className={index <= current ? 'is-complete' : ''} aria-current={index === current ? 'step' : undefined}>
         {index <= current ? <CheckCircle2 size={18} aria-hidden="true"/> : <Clock size={18} aria-hidden="true"/>}
@@ -325,5 +408,7 @@ function OrderTimeline({ order }: { order: Order }) {
 
 function safeProofUrl(url?: string) {
   if (url?.startsWith('/media/')) return asset(url);
-  return url && URL.parse(url)?.protocol === 'https:' ? url : undefined;
+  if (!url) return;
+  if (validPhoto(url)) return url;
+  try { if (new URL(url).protocol === 'https:') return url; } catch { return; }
 }

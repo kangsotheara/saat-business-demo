@@ -1,3 +1,4 @@
+import { currencyForMarket } from './markets.ts';
 import type { Currency, DeliveryAddress, MapPoint, Market, Order, OrderLine, Supply } from './models.ts';
 
 export const supplyDepots: Record<Market, MapPoint> = {
@@ -33,7 +34,8 @@ export function parseDeliveryPin(input: string): MapPoint | undefined {
   const coordinates = /^(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/;
   let candidate = input.trim();
   if (candidate.startsWith('https://')) {
-    const url = URL.parse(candidate);
+    let url: URL;
+    try { url = new URL(candidate); } catch { return; }
     if (!url || !/^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|(?:com|co)\.[a-z]{2})$/i.test(url.hostname)) return;
     let path: string;
     try { path = decodeURI(url.pathname); } catch { return; }
@@ -91,8 +93,57 @@ export function canEditSupplyDelivery(order: Order) {
   return order.status === 'awaitingPayment' || order.status === 'pendingConfirmation';
 }
 
-export function changeSupplyDelivery(order: Order, address: DeliveryAddress, market: Market): Order {
-  if (!canEditSupplyDelivery(order) || !order.currency) return order;
+export function changeSupplyDelivery(order: Order, address: DeliveryAddress, market: Market, at = new Date().toISOString()): Order {
+  if (!canEditSupplyDelivery(order) || !order.currency || (order.market && order.market !== market)) return order;
   const fee = quoteSupplyDelivery(order.lines, address.pin, order.market ?? market, order.currency);
-  return fee === undefined ? order : { ...order, address: address.address, deliveryAddress: { ...address, pin: { ...address.pin } }, deliveryFee: fee };
+  if (fee === undefined) return order;
+  const updated = { ...order, address: address.address, deliveryAddress: { ...address, pin: { ...address.pin } }, deliveryFee: fee };
+  if (order.status !== 'pendingConfirmation' || fee === order.deliveryFee) return updated;
+  // A changed quote voids only the simulated receipt. Retain the old events for review.
+  return { ...updated, status: 'awaitingPayment', events: [...order.events ?? [], { status: 'awaitingPayment', at }] };
+}
+
+export function mergeOrders(saved: Order[], samples: Order[]) {
+  const ids = new Set(saved.map(order => order.id));
+  return [...saved, ...samples.filter(order => !ids.has(order.id))];
+}
+
+export function pricedCart(cart: Record<string, number>, order: Order, catalog: readonly Supply[], currency: Currency) {
+  const next = { ...cart };
+  if (!order.lines.length) return;
+  for (const line of order.lines) {
+    const supply = catalog.find(item => item.id === line.id);
+    const quantity = (next[line.id] ?? 0) + line.quantity;
+    if (!supply || !snapshotSupplyLine(supply, quantity, currency)) return;
+    next[line.id] = quantity;
+  }
+  return next;
+}
+
+export function orderTotal(order: Order) {
+  if (order.deliveryFee === undefined || !Number.isSafeInteger(order.deliveryFee) || order.deliveryFee < 0 || !order.lines.length) return;
+  let amount = order.deliveryFee;
+  for (const { unitPrice, quantity } of order.lines) {
+    if (!unitPrice || !Number.isSafeInteger(unitPrice) || unitPrice < 0 || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) return;
+    amount += quantity * unitPrice;
+  }
+  return Number.isSafeInteger(amount) ? amount : undefined;
+}
+
+// Demo provider/dispatch events use the captured price, market and expected stage.
+// Replayed callbacks and stale payment pages may never move an order twice.
+export function advanceOrder(order: Order, market: Market, expected: Order['status'], amount: number,
+  at: string, proof?: string): Order {
+  const last = order.events?.at(-1);
+  const index = supplyOrderStages.indexOf(expected);
+  const status = supplyOrderStages[index + 1];
+  if (index < 0 || !status || order.status !== expected || market !== order.market ||
+    currencyForMarket(market, order.currency) !== order.currency || orderTotal(order) !== amount ||
+    !Number.isFinite(Date.parse(at)) || (last && (last.status !== expected || Date.parse(last.at) > Date.parse(at)))) return order;
+  if (proof && (status !== 'delivered' || !validPhoto(proof))) return order;
+  return { ...order, status, events: [...order.events ?? [], { status, at }], ...(proof && { deliveryProof: proof }) };
+}
+
+export function validPhoto(value: string) {
+  return value.length < 1000000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value);
 }

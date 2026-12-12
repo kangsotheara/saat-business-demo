@@ -10,7 +10,7 @@ import { previewPatch } from './developer-preview';
 import { displayDay, displaySync, translate } from './i18n';
 import { artByKind, formatMoney, offsetDay, total } from './data';
 import type { Currency, Machine, Transaction } from './models';
-import { machineRole } from './machine-access';
+import { canManageMachine, machineRole } from './machine-access';
 import { markets } from './markets';
 import { machineLocationOverride, machineOperatingState } from './service';
 
@@ -86,24 +86,41 @@ export function DataList({ entries }: { entries: [ReactNode, ReactNode][] }) {
 export function Notice({ children, tone = 'warn' }: { children: ReactNode; tone?: 'warn' | 'info' | 'danger' }) {
   return <div className={'notice ' + tone}><CircleAlert size={18}/><div>{children}</div></div>;
 }
-export function MachineCard({ machine }: { machine: Machine }) {
-  const { data, today, operationTime, t, go, lang, state } = useApp();
+export function MachineCard({ machine, actionable }: { machine: Machine; actionable?: boolean }) {
+  const { fleet, operationTime, t, go, lang, state } = useApp();
   const operation = machineOperatingState(state, machine, operationTime);
   const role = machineRole(machine);
-  const sums = total(data.transactions.filter(row => row.day === today && row.machineId === machine.id && row.currency === machine.currency));
-  return <button className="row card machine-row" onClick={() => go('machine/' + machine.id)}>
-    <ProductArt art={artByKind[machine.kind]} alt={t(machine.kind)} />
-    <span className="row-content"><strong><MachineName machine={machine}/></strong><small>{machine.id} · <MachineLocation machine={machine}/></small><span className="row-meta">{formatMoney(sums.gross, machine.currency)} <span>· {sums.count} {t('saleCount')}</span></span><small className="sync-line">{t('synced')} {displaySync(lang,machine.lastSync)}</small></span>
-    <span className="row-right">{role !== 'owner' && <Badge code={role}/>}<Badge code={machine.status}/>{operation !== "operationOn" && <Badge code={operation}/>}{machine.attention && <span className="attention-dot" aria-label={t('attention')} title={t('attention')} />}</span><ChevronRight size={15}/>
-  </button>;
+  const sums = fleet.sales.get(machine.id) ?? { gross: 0, count: 0 };
+  const issue = fleet.issues.get(machine.id);
+  const canAct = actionable && canManageMachine(machine);
+  return <div className={'machine-card' + (actionable ? ' card' : '')}>
+    <button className="row machine-row" onClick={() => go('machine/' + machine.id)}>
+      <ProductArt art={artByKind[machine.kind]} alt={t(machine.kind)} />
+      <span className="row-content"><strong><MachineName machine={machine}/></strong>
+        <small>{machine.id} · <MachineLocation machine={machine}/></small>
+        <span className="row-meta">{formatMoney(sums.gross, machine.currency)} <span>· {sums.count} {t('saleCount')}</span></span>
+        <small className="sync-line">{t('synced')} {displaySync(lang,machine.lastSync)}</small>
+      </span>
+      <span className="row-right">{role !== 'owner' && <Badge code={role}/>}<Badge code={machine.status}/>
+        {operation !== 'operationOn' && <Badge code={operation}/>}
+      </span><ChevronRight size={15}/>
+    </button>
+    {issue && <div className="issue-line">
+      <span><CircleAlert size={14}/>{t(issue.reason)}{issue.due && ' · ' + displayDay(lang, issue.due)}</span>
+      {canAct && (issue.ticket ? <LinkButton to={'ticket/' + issue.ticket.id} label={issue.ticket.id}/>
+        : issue.supply && !issue.category ? <LinkButton to={'supply/' + issue.supply} label={t('supplies')}/>
+        : issue.category ? <LinkButton to={'service/new/' + machine.id + '?reason=' + issue.category} label={t('newRequest')}/>
+        : <LinkButton to={'machine/' + machine.id} label={t('details')}/>)}
+    </div>}
+  </div>;
 }
-export function TransactionRow({ row }: { row: Transaction }) {
+export function TransactionRow({ row, earnings }: { row: Transaction; earnings?: boolean }) {
   const { data, go, lang, t } = useApp();
   const machine = data.machines.find(item => item.id === row.machineId);
   return <button className="row transaction-row" onClick={() => go('transaction/' + row.id)}>
     <IconTile icon={row.payment === 'cash' ? Wallet : CreditCard} color={row.payment === 'cash' ? 'mint' : 'blue'}/>
-    <span className="row-content"><strong>{machine ? <MachineName machine={machine}/> : row.machineId}</strong><small>{displayDay(lang,row.day)} · {row.time} · {t(row.payment)}</small>{row.itemName && <small>{row.itemName}</small>}</span>
-    <span className="row-right amount"><strong>{formatMoney(row.gross,row.currency)}</strong><small>{t('gross')}</small></span><ChevronRight size={15}/>
+    <span className="row-content"><strong>{machine ? <MachineName machine={machine}/> : row.machineId}</strong><small>{row.machineId} · {displayDay(lang,row.day)} · {row.time} · {t(row.payment)}</small>{row.itemName && <small>{row.itemName}</small>}</span>
+    <span className="row-right amount"><strong>{formatMoney(earnings ? row.owner : row.gross,row.currency)}</strong><small>{t(earnings ? 'earnings' : 'gross')}</small></span><ChevronRight size={15}/>
   </button>;
 }
 export function TrendChart({ rows, currency, end, start }: { rows: Transaction[]; currency: Currency; end: string; start: string }) {
@@ -113,7 +130,7 @@ export function TrendChart({ rows, currency, end, start }: { rows: Transaction[]
   const chunk = Math.max(1, Math.ceil(days.length / 15));
   const buckets = days.filter((_, index) => index % chunk === 0).map((day, index) => {
     const last = days[Math.min(index * chunk + chunk - 1, days.length - 1)];
-    return { key: day, label: displayDay(lang,day), amount: total(rows.filter(row => row.day >= day && row.day <= last)).gross };
+    return { key: day, label: displayDay(lang,day) + (last === day ? '' : ' – ' + displayDay(lang,last)), shortLabel: index % Math.ceil(days.length / chunk / 4) === 0 ? day.slice(8) + '/' + day.slice(5,7) : '', amount: total(rows.filter(row => row.day >= day && row.day <= last)).gross };
   });
   if (buckets.length === 1) {
     buckets.splice(0,1,...Array.from({ length: 12 }, (_, index) => index * 2).map(hour => {
@@ -137,8 +154,8 @@ export function SalesBarChart({ buckets, amount, currency, label }: {
     <div className="chart-caption"><span>{t(label)} · {currency}</span><strong aria-live="polite">{active ? active.label + ' · ' + formatMoney(active.amount,currency) : formatMoney(amount,currency)}</strong></div>
     <div className="chart-area">
       <div className="chart-axis"><span>{formatMoney(max,currency)}</span><span>{formatMoney(Math.round(max / 2),currency)}</span><span>{formatMoney(0,currency)}</span></div>
-      <div className="bars-grid"><div className="bars">{buckets.map((bucket,index) => <button key={bucket.key} className={selected === bucket.key ? 'active' : ''} onClick={() => setSelected(bucket.key)} aria-pressed={selected === bucket.key} aria-label={bucket.label + ': ' + formatMoney(bucket.amount,currency)} title={bucket.label + ' · ' + formatMoney(bucket.amount,currency)}>
-        <span style={{ height: Math.max(3,bucket.amount / max * 100) + '%' }}/><small>{bucket.shortLabel ?? (index % Math.max(1,Math.ceil(buckets.length / 5)) === 0 ? bucket.label : '')}</small>
+      <div className="bars-grid"><div className="bars">{buckets.map((bucket,index) => <button key={bucket.key} className={selected === bucket.key ? 'active' : ''} onClick={() => setSelected(selected === bucket.key ? null : bucket.key)} aria-pressed={selected === bucket.key} aria-label={bucket.label + ': ' + formatMoney(bucket.amount,currency)} title={bucket.label + ' · ' + formatMoney(bucket.amount,currency)}>
+        <span style={{ height: bucket.amount / max * 100 + '%', minHeight: bucket.amount > 0 ? 2 : 0 }}/><small>{bucket.shortLabel ?? (index % Math.max(1,Math.ceil(buckets.length / 5)) === 0 ? bucket.label : '')}</small>
       </button>)}</div></div>
     </div>
   </div>;

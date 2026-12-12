@@ -10,6 +10,14 @@ The mobile-width React and TypeScript prototype for SAAT machine owners. The liv
 - `node tools/standalone.mjs /path/to/preview.html` builds a browser-openable HTML file with embedded assets.
 - GitHub Pages serves the static release from the repository's `main` branch. Copy the contents of `dist/` to that branch when publishing. Hash routes support refresh and direct navigation on a static host.
 
+### Review version 1.2.0
+
+1. Select KH, VN or LA in the top bar. The sliders open the existing developer preview. Profile contains language settings. Switching markets preserves separate activity and returns from detail pages to Home.
+2. On Home, select a day in the chart. Tap the amount for that day's report or the count to see the receipts. All markets use the local UTC+07:00 business clock. The current period compares with the same number of preceding days through the same local minute on the final day.
+3. Open Needs attention. Review offline machines, filter dates within seven days, recorded empty stock, existing flags and active service requests. Use the ticket link to follow a case. Managers can open a prefilled service request. Viewers see status only. Machine search, role, location, list/map, pagination and receipt filters follow the browser history entry.
+4. In Reports, open a machine type, location or ranked drink to see matching transactions. Compare cash and digital earnings with Wallet. Wallet receipts and settlement rows display the owner's digital share, while business receipts show gross sales. The backend must enforce access and supply the actual settlement ledger.
+5. In Order supplies, add an item and choose a sample pin and phone. Simulate payment on the preview QR screen. Before confirmation, moving to a different fee zone resets the simulated payment. Use Dispatch staff preview to advance through confirmation, shipping and delivery, with optional fictional photo proof. Reorder into the current cart using today's catalog prices. The provider and staff transitions are local simulations. No real payment, refund or dispatch is made.
+
 ### Demo behavior
 
 - Cambodia and Vietnam open Reports from the main navigation. Cambodia Wallet is in Profile. Laos opens Wallet from the main navigation and Reports from Home or Wallet.
@@ -29,6 +37,8 @@ The mobile-width React and TypeScript prototype for SAAT machine owners. The liv
 | --- | --- |
 | `src/models.ts` | Typed machine, transaction, location, order, and service contracts |
 | `src/data.ts` | Fictional fixtures, business-day logic, reports, and wallet projections |
+| `src/fleet.ts` | Daily machine sales index, actionable issues and open service work |
+| `src/supply-orders.ts` | Quotes, price snapshots, order transitions and repeat cart validation |
 | `src/business-report.ts` | Shared owner-report scope, totals, history selection, and CSV |
 | `src/service.ts` | Demo adapter, local persistence, and attachment preparation |
 | `src/i18n.ts` | Khmer and English copy and date formatting |

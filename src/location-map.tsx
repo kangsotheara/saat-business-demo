@@ -80,6 +80,7 @@ function MachineAssignment({ locationId }: { locationId: string }) {
 }
 
 export function LocationMap({ machines }: { machines?: Machine[] }) {
+  const { fleet } = useApp();
   const { data, lang, set, t, toast } = useApp();
   const [selection, setSelection] = useState<string | null>();
   const [creating, setCreating] = useState(false);
@@ -106,7 +107,7 @@ export function LocationMap({ machines }: { machines?: Machine[] }) {
         if (!item.pin) return null;
         const atLocation = visible.filter(machine => machine.location === item.id);
         const offline = atLocation.length > 0 && atLocation.every(machine => machine.status === 'offline');
-        const flagged = atLocation.some(machine => machine.attention || machine.status === 'offline');
+        const flagged = atLocation.some(machine => fleet.issues.has(machine.id));
         const tone = !atLocation.length ? ' neutral' : offline ? ' red' : flagged ? ' amber' : '';
         return <button type="button" key={item.id} className={'map-marker' + tone + (item.id === locationId ? ' current' : '')}
           style={{ left: item.pin.x + '%', top: item.pin.y + '%' }}

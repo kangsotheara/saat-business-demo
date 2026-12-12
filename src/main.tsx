@@ -1,30 +1,32 @@
-import { StrictMode, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { StrictMode, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ChartNoAxesColumnIncreasing, ScanLine, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ChartNoAxesColumnIncreasing, ChevronDown, ScanLine, SlidersHorizontal } from 'lucide-react';
 import { Dashboard } from './dashboard';
 import { Context } from './context';
-import { businessDay, marketLocations, supplies } from './data';
+import { businessDay, marketLocations, minuteLabel, offsetDay, recordedSales, supplies } from './data';
+import { fleetSummary } from './fleet';
 import { tr } from './i18n';
 import { localOperationTime } from './operation-schedule';
 import { applyPreviewAccount, demoService, switchMarket, type DemoState } from './service';
-import { applyPreviewRecords, machinePreviewFields, previewText } from './developer-preview';
+import { applyPreviewRecords, machinePreviewFields, previewPatch, previewText } from './developer-preview';
 import { cambodiaMachineCurrency, isMarket, marketRoute, markets } from './markets';
 import type { Market } from './models';
 import { machineRouteAllowed } from './machine-access';
 import { LocationMap } from './location-map';
 import { activeLockerCurrency, emptyVendingActivity } from './coffee-noodle';
 import { PaymentGatewayDefault } from './payment-gateway-screen';
-import { VietnamTaxScreen } from './vietnam-tax-screen';
 import { RecipientNotifications } from './revenue-share-screen';
 import { Banks, KHQR, Ledger, RevenueShare, SettlementDetail, TransactionDetail, WalletScreen, Withdraw } from './finance';
 import { Notifications } from './operations';
 import { ServiceCenter, ServiceRequest, ServiceStaff, TicketDetail } from './service-screen';
+import { mergeOrders } from './supply-orders';
 import { mergeServiceTickets } from './service-workflow';
 import { Assistant, BusinessInfo, Help, Language, Preferences, Profile, Scan, Scenarios, Security } from './account';
 import { Bell, Building2, Check, CircleAlert, Empty, House, IconTile, UserRound, Wallet } from './ui';
 import './styles.css';
 import './owner-workspace.css';
 
+const VietnamTaxScreen = lazy(() => import('./vietnam-tax-screen').then(module => ({ default: module.VietnamTaxScreen })));
 const DeveloperPanel = lazy(() => import('./developer-preview-screen').then(module => ({ default: module.DeveloperPanel })));
 const Reports = lazy(() => import('./reports-screen').then(module => ({ default: module.Reports })));
 const Machines = lazy(() => import('./business').then(module => ({ default: module.Machines })));
@@ -83,7 +85,7 @@ function page(path:string, market: Market):Screen {
     'delivery-addresses': { title:'addressBook',content:<DeliveryAddressBook/>,back:'profile' },
     service: {
       title: part === 'new' ? 'newRequest' : 'serviceCenter',
-      content: part === 'new' ? <ServiceRequest initial={tail}/> : <ServiceCenter machineId={part === 'machine' ? tail : undefined} history={['history', 'machine'].includes(part)}/>,
+      content: part === 'new' ? <ServiceRequest initial={tail} reason={new URLSearchParams(query).get('reason')}/> : <ServiceCenter machineId={part === 'machine' ? tail : undefined} history={['history', 'machine'].includes(part)}/>,
       back: part === 'new' ? 'service' : part === 'machine' ? 'machine/' + tail : 'home',
     },
     'service-staff': { title:'serviceStaff', content:<ServiceStaff view={part} id={tail}/>, back:'service' },
@@ -135,7 +137,7 @@ function App() {
   const [message,setMessage] = useState('');
   const scroll = useRef<HTMLElement>(null);
   const noticeTimer = useRef<number | undefined>(undefined);
-  const navHistory = useRef<string[]>([]);
+
   const screenPath = marketRoute(path, state.market);
   const screenAddress = screenPath.split('?')[0];
   const { developerPreviews, lang, market } = state;
@@ -169,12 +171,12 @@ function App() {
     });
     return {
       ...base, locations, machines, supplies,
-      orders: [...state.orders, ...base.orders],
+      orders: mergeOrders(state.orders, base.orders),
       tickets: mergeServiceTickets(state.tickets, base.tickets),
       alerts: [...state.alerts, ...base.alerts],
     };
   },[base,state.scenario,market,state.orders,state.tickets,state.alerts,state.customLocations,state.machineLocations,vending]);
-  const data = useMemo(() => ({
+  const preview = useMemo(() => ({
     machines: applyPreviewRecords(baseData.machines, developerPreviews, market, 'machines').map((machine, index) => ({
       ...machine, delegatedRole: baseData.machines[index].delegatedRole,
       ...(market === 'KH' && { currency: baseData.machines[index].currency }),
@@ -186,17 +188,30 @@ function App() {
     alerts: applyPreviewRecords(baseData.alerts, developerPreviews, market, 'alerts'),
     supplies: applyPreviewRecords(baseData.supplies, developerPreviews, market, 'supplies'),
   }), [baseData, developerPreviews, market]);
+  const data = useMemo(() => {
+    const time = minuteLabel(operationTime.minute);
+    const machines = preview.machines.map(machine => {
+      if (previewPatch(developerPreviews, market, 'machines', machine.id)?.lastSync) return machine;
+      const lastSync = machine.status === 'online' ? today + 'T' + time + ':00+07:00'
+        : time > '07:38' ? today + 'T07:38:00+07:00'
+        : time >= '06:12' ? today + 'T' + time + ':00+07:00' : offsetDay(today, -1) + 'T16:40:00+07:00';
+      return { ...machine, lastSync };
+    });
+    return { ...preview, machines, transactions: recordedSales(preview.transactions, today, operationTime.minute) };
+  }, [preview, developerPreviews, market, today, operationTime.minute]);
+  const fleet = useMemo(() => fleetSummary(data.machines, data.tickets, vending, data.transactions, today), [data, vending, today]);
   const go = useCallback((destination: string, options?: { replace?: boolean }) => {
     const previous = route();
     if (previous === destination) return;
     if (options?.replace) {
-      window.history.replaceState(null, '', '#/' + destination);
+      window.history.replaceState({ ...window.history.state, market }, '', '#/' + destination);
     } else {
-      navHistory.current.push(previous);
-      window.location.hash = '/' + destination;
+      const history = window.history;
+      history.replaceState({ ...history.state, market, scrollTop: scroll.current?.scrollTop ?? 0 }, '');
+      history.pushState({ market, previous }, '', '#/' + destination);
     }
     setPath(destination);
-  }, []);
+  }, [market]);
   const toast = useCallback((text:string)=>{
     clearTimeout(noticeTimer.current);
     setMessage(text);
@@ -204,10 +219,20 @@ function App() {
   },[]);
   const set = useCallback((updater:(old:DemoState)=>DemoState)=>setState(updater),[]);
   useEffect(()=>{
-    const listener=()=>{const next=route();if(navHistory.current.at(-1)===next)navHistory.current.pop();setPath(next);};
+    function listener() {
+      // Sample IDs can repeat in different markets. Never open a foreign receipt on Back.
+      if (history.state?.market && history.state.market !== market) {
+        history.replaceState({ market }, '', '#/home');
+      }
+      setPath(route());
+    }
     window.addEventListener('hashchange',listener);
-    return ()=>window.removeEventListener('hashchange',listener);
-  },[]);
+    window.addEventListener('popstate',listener);
+    return () => {
+      window.removeEventListener('hashchange',listener);
+      window.removeEventListener('popstate',listener);
+    };
+  },[market]);
   useEffect(()=>{document.documentElement.lang=state.lang;},[state.lang]);
   useEffect(()=>{
     if(!demoService.persist(savedState))toast(tr(savedState.lang, 'demoSaveError'));
@@ -228,9 +253,19 @@ function App() {
       document.removeEventListener('visibilitychange', tick);
     };
   }, []);
-  useEffect(()=>{
-    scroll.current?.scrollTo(0,0);
-  },[screenAddress,state.market]);
+  useLayoutEffect(() => {
+    const node = scroll.current;
+    if (!node) return;
+    const target = window.history.state?.scrollTop ?? 0;
+    node.scrollTop = target;
+    if (!target || node.scrollTop >= target) return;
+    const observer = new ResizeObserver(() => {
+      node.scrollTop = target;
+      if (node.scrollTop >= target || !node.querySelector('.skeleton')) observer.disconnect();
+    });
+    if (node.firstElementChild) observer.observe(node.firstElementChild);
+    return () => observer.disconnect();
+  }, [screenAddress, market]);
   const screen = page(screenPath, state.market);
   const current = machineRouteAllowed(screenPath, data.machines)
     ? screen : { ...screen, content: <Empty message={t('machineAccessRestricted')}/> };
@@ -238,35 +273,38 @@ function App() {
   const unread=data.alerts.filter(item=>!state.read.includes(item.id)).length;
   const blocked=state.scenario==='error' && !['profile','scenario','language','preferences','terms','help','support'].includes(path);
   const back=()=>{
-    if(navHistory.current.length){window.history.back();return;}
-    go(current.back??'home');
+    if(window.history.state?.previous){window.history.back();return;}
+    go(current.back??'home', { replace: true });
   };
-  return <Context.Provider value={{state,lang:state.lang,t,set,data,sampleTickets:base.tickets,today,operationTime,toast,go}}>
+  return <Context.Provider value={{state,lang:state.lang,t,set,data,fleet,sampleOrders:base.orders,sampleTickets:base.tickets,today,operationTime,toast,go}}>
     <div className={'app-stage' + (developerOpen ? ' with-developer' : '')}>
     <div className="app-shell">
-      <div className="market-preview">
-       <label>
-        <span className="demo-indicator">{t('demoMode')}</span>
-        <select aria-label={t('developerMarket')} value={state.market} onChange={event=>{
-          const market = event.target.value;
-          if (!isMarket(market)) return;
-          setMessage('');
-          set(old=>switchMarket(old,market));
-        }}>
-          {Object.keys(markets).filter(isMarket).map(market=><option key={market} value={market}>
-            {t(markets[market].name)} · {markets[market].currencies.join(' / ')}
-          </option>)}
-        </select>
-       </label>
-       <button className="developer-open" type="button" aria-expanded={developerOpen} aria-controls="developer-preview" onClick={() => setDeveloperOpen(open => !open)}>
-        <SlidersHorizontal size={15}/>{tr(lang, 'developerPreview')}
-       </button>
-      </div>
       {state.signedOut ? <main className="signed-out"><span className="brand-mark">saat<span>.</span></span><h1>{t('appName')}</h1><p>{t('loggedOut')}</p><button className="primary" onClick={()=>{set(old=>({...old,signedOut:false}));go('home');}}>{t('login')}</button></main>:<>
         <header className={'app-header '+(top?'home-header':'')}>
-          {top ? <><span className="app-brand" aria-hidden="true">s<span>.</span></span><div className="head-copy"><h1>{state.businessName}</h1><span>{state.ownerName||t('defaultName')} · {t(markets[market].name)}</span></div></> :
+          {top ? <><span className="app-brand" aria-hidden="true">s<span>.</span></span><div className="head-copy"><h1>{state.businessName}</h1><span>{state.ownerName||t('defaultName')} · {t('demo')}</span></div></> :
             <>{current.back&&<button className="icon-button back-button" onClick={back} aria-label={t('back')}><ArrowLeft size={22}/></button>}<div className="head-copy"><h1>{t(current.title)}</h1></div></>}
-          <button className="icon-button notification-button" onClick={()=>go('notifications')} aria-label={t('notifications')+(unread?' · '+unread:'')}><Bell size={22}/>{unread>0&&<b>{unread}</b>}</button>
+          <label className="market-switch">
+            <span aria-hidden="true">{market}<ChevronDown size={13}/></span>
+            <select aria-label={t('developerMarket')} value={market} onChange={event => {
+              const next = event.target.value;
+              if (!isMarket(next) || next === market) return;
+              const target = ['home','machines','profile','analytics','wallet','scan','supplies','service','language'].includes(screenAddress)
+                ? marketRoute(screenAddress, next) : 'home';
+              window.history.replaceState({ market: next }, '', '#/' + target);
+              setPath(target);
+              setMessage('');
+              set(old => switchMarket(old,next));
+            }}>
+              {Object.keys(markets).filter(isMarket).map(item => <option key={item} value={item}>
+                {t(markets[item].name)} · {markets[item].currencies.join(' / ')}
+              </option>)}
+            </select>
+          </label>
+          <button className="icon-button notification-button"  onClick={()=>go('notifications')} aria-label={t('notifications')+(unread?' · '+unread:'')}><Bell size={22}/>{unread>0&&<b>{unread}</b>}</button>
+          <button className="icon-button preview-trigger" type="button" aria-label={tr(lang, 'developerPreview')} title={tr(lang, 'developerPreview')}
+            aria-expanded={developerOpen} aria-controls="developer-preview" onClick={() => setDeveloperOpen(open => !open)}>
+            <SlidersHorizontal size={19}/>
+          </button>
         </header>
         <main ref={scroll} className="screen-scroll">
           <div key={state.market + '/' + (screenAddress === 'analytics' ? screenAddress : path)} className="screen">

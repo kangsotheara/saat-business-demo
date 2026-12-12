@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, ChevronRight, ClipboardList, Plus, Wrench } from 'lucide-react';
+import { useScreenState } from './screen-state';
 import { useApp } from './context';
 import { canManageMachine } from './machine-access';
 import { displayDay, displaySync } from './i18n';
@@ -20,8 +21,8 @@ export function MachineServiceLinks({ machineId }: { machineId: string }) {
 
 export function ServiceCenter({ machineId, history = false }: { machineId?: string; history?: boolean }) {
   const { data, state, t, go } = useApp();
-  const [tab, setTab] = useState(history ? 'history' : 'open');
-  const [scope, setScope] = useState(machineId ?? 'all');
+  const [tab, setTab] = useScreenState('tab', history ? 'history' : 'open');
+  const [scope, setScope] = useScreenState('scope', machineId ?? 'all');
   const machines = data.machines.filter(canManageMachine);
   const tickets = data.tickets.filter(ticket => (!ticket.machineId || machines.some(machine => machine.id === ticket.machineId)) && isServiceClosed(ticket) === (tab === 'history') &&
     (scope === 'all' || (scope === 'business' ? !ticket.machineId : scope === ticket.machineId)));
@@ -46,7 +47,7 @@ export function ServiceCenter({ machineId, history = false }: { machineId?: stri
 
 function UpcomingService({ machines }: { machines: readonly Machine[] }) {
   const { t, lang, go } = useApp();
-  const upcoming = machines
+  const upcoming = machines.filter(item => item.kind !== 'coffee')
     .flatMap(machine => machine.maintenance ? [{ machine, day: machine.maintenance.next }] : [])
     .sort((left, right) => left.day.localeCompare(right.day)).slice(0, 4);
   if (!upcoming.length) return null;
@@ -78,12 +79,15 @@ function ServiceRow({ ticket, to }: { ticket: Ticket; to: string }) {
   </button>;
 }
 
-export function ServiceRequest({ initial }: { initial?: string }) {
+export function ServiceRequest({ initial, reason }: { initial?: string; reason?: string | null }) {
   const { data, state, t, today, set, toast, go } = useApp();
   const machines = data.machines.filter(canManageMachine);
   const [scope, setScope] = useState<'machine' | 'business'>(initial === 'business' || !machines.length ? 'business' : 'machine');
   const [machineId, setMachine] = useState(initial !== 'business' ? initial ?? '' : '');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(() => {
+    const machine = machines.find(item => item.id === initial);
+    return machine && reason && serviceCategories(machine.kind).includes(reason) ? reason : '';
+  });
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState('');
@@ -115,7 +119,7 @@ export function ServiceRequest({ initial }: { initial?: string }) {
         }, ...old.alerts] : old.alerts,
       } : old);
       toast(t('requestSent'));
-      go('ticket/' + id);
+      go('ticket/' + id, { replace: true });
     } catch {
       setError(t('photoError'));
     } finally {

@@ -53,7 +53,7 @@ export function updateMachineTeam(teams: MachineTeamsByMarket, market: Market, m
 }
 
 export function machineRouteAllowed(path: string, machines: readonly Machine[]) {
-  const [name, id, subroute] = path.split('/');
+  const [name, id, subroute] = path.split('?')[0].split('/');
   if (name === 'team' && id) return machines.some(machine => machine.id === id && ownsMachine(machine));
   if (name === 'machine-settings' && subroute) return machines.some(machine => machine.id === id && ownsMachine(machine));
   if (['machine-settings', 'machine-cooling', 'machine-noodle'].includes(name)) {

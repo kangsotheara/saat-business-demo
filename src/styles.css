@@ -18,8 +18,6 @@ p,dl,dd,ol,h1,h2,h3{margin:0}
 small{font-size:.74rem}
 svg{flex-shrink:0}
 .app-shell{width:100%;max-width:462px;height:100%;height:100dvh;background:var(--surface);display:flex;flex-direction:column;position:relative;overflow:hidden}
-.market-preview{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;background:#eef7fb;border-bottom:1px solid #dcebf2;color:#355e73;font-size:.72rem;font-weight:700}
-.market-preview select{min-width:0;max-width:57%;min-height:32px;padding:4px 6px;border:1px solid #d1e2eb;border-radius:7px;background:#fff;color:#17465c;font:inherit}
 .app-header{padding:12px 18px;min-height:67px;display:flex;align-items:center;gap:11px;background:#f9fcfe;border-bottom:1px solid #e4edf2;flex:none;z-index:2}
 .app-header .head-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:1px}
 .app-header .head-copy>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -372,12 +370,6 @@ textarea{resize:vertical}
 
 .app-stage{display:flex;align-items:center;justify-content:center;width:min(100%,462px);height:100%;min-height:0}
 .app-stage.with-developer{width:min(100%,880px);gap:14px;padding-inline:12px}
-.market-preview label{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
-.market-preview label span{font-size:.68rem;line-height:1.2}
-.market-preview select{max-width:60%;flex:1;text-overflow:ellipsis}
-.developer-open{display:inline-flex;align-items:center;gap:5px;min-height:32px;max-width:44%;padding:4px 8px;border:1px solid #bdd7e4;border-radius:7px;background:white;color:#17465c;text-align:start;font-size:inherit;font-weight:inherit;line-height:1.2}
-.developer-open svg{flex:none}
-.developer-open[aria-expanded="true"]{background:#17465c;color:white}
 .developer-panel{display:flex;flex-direction:column;flex:1;min-width:0;height:min(910px,calc(100dvh - 34px));border:1px solid #cadce5;border-radius:18px;background:#fff;box-shadow:0 15px 42px #143c5522;overflow:hidden}
 .developer-heading{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid #deebf1;background:#eef7fb}
 .developer-heading h2{margin:0;font-size:1rem}
@@ -392,7 +384,6 @@ textarea{resize:vertical}
   .app-stage.with-developer{width:min(100%,462px);flex-direction:column;gap:0;padding:0}
   .with-developer .app-shell{height:auto;flex:1;min-height:0;border-radius:0}
   .developer-panel{width:100%;flex:0 1 44dvh;height:auto;max-height:44dvh;border-radius:0;box-shadow:none}
-  .market-preview{padding-inline:9px}
 }
 
 .service-machine-actions{padding:10px}

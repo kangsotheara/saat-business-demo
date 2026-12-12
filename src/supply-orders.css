@@ -181,3 +181,12 @@
   font-size: .74rem;
   text-align: center;
 }
+
+.dispatch-preview { background: #f8fcfe; }
+.dispatch-preview summary { display: flex; align-items: center; gap: 7px; color: #0c637b; cursor: pointer; padding: 14px; font-size: .83rem; font-weight: 700; }
+.dispatch-preview summary::after { content: '+'; margin-left: auto; }
+.dispatch-preview[open] summary::after { content: '−'; }
+.dispatch-preview > div { padding: 0 14px 14px; }
+.order-timeline li[aria-current=step] strong { color: #007568; }
+.order-timeline li { padding-bottom: 12px; font-size: .85rem; }
+.order-products li>strong { overflow-wrap: anywhere; white-space: normal; max-width: 39%; }

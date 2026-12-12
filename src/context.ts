@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react';
 import type { OperationTime } from './operation-schedule';
-import type { Lang, Ticket } from './models';
+import type { Lang, Order, Ticket } from './models';
 import type { PreviewData } from './developer-preview';
+import type { fleetSummary } from './fleet';
 import type { DemoState } from './service';
 
 export interface AppContext {
@@ -10,6 +11,8 @@ export interface AppContext {
   t: (key: string) => string;
   set: (updater: (state: DemoState) => DemoState) => void;
   data: PreviewData;
+  fleet: ReturnType<typeof fleetSummary>;
+  sampleOrders: Order[];
   sampleTickets: readonly Ticket[];
   today: string;
   operationTime: OperationTime;

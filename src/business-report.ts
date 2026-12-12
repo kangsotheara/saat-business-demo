@@ -1,4 +1,4 @@
-import { dateRange, offsetDay, total } from './data.ts';
+import { dateRange, minuteLabel, offsetDay, total } from './data.ts';
 import { csvText } from './download.ts';
 import { ownsMachine } from './machine-access.ts';
 import { currencyForMarket, markets } from './markets.ts';
@@ -87,30 +87,55 @@ function rankedGroups<T extends string>(groups: Map<T, number>) {
   return [...groups].sort(([left, a], [right, b]) => b - a || left.localeCompare(right));
 }
 
-export function summarizeReport(transactions: readonly Transaction[], machines: readonly Machine[], scope: ReportScope, today: string) {
+export function searchReceipts(rows: Transaction[], query: string) {
+  const terms = query.trim().toLowerCase().split(/\s+/);
+  if (!terms[0]) return rows;
+  return rows.filter(row => {
+    const haystack = [row.id, row.machineId, row.itemName, row.day, row.time].join(' ').toLowerCase();
+    return terms.every(term => haystack.includes(term));
+  });
+}
+
+export function summarizeReport(transactions: readonly Transaction[], machines: readonly Machine[], scope: ReportScope, today: string, minute = 1439) {
   const dates = reportDates(scope, today);
   const rows = dates ? reportRows(transactions, machines, scope, dates) : [];
   const sums = total(rows);
   const kindSales = new Map<Kind, number>();
   const locationSales = new Map<string, number>();
   const quantities = new Map<Kind, number>();
+  const drinks = new Map<string, { name: string; quantity: number; gross: number }>();
+  const byPayment = { digital: { count: 0, owner: 0 }, cash: { count: 0, owner: 0 } };
   const byId = new Map(machines.map(machine => [machine.id, machine]));
   for (const row of rows) {
     const machine = byId.get(row.machineId);
     if (!machine) continue;
     const location = machine.location ?? '';
+    byPayment[row.payment].count++;
+    byPayment[row.payment].owner += row.owner;
+    if (machine.kind === 'coffee' && row.itemName) {
+      const drink = drinks.get(row.itemName) ?? { name: row.itemName, quantity: 0, gross: 0 };
+      drink.quantity += row.quantity;
+      drink.gross += row.gross;
+      drinks.set(drink.name, drink);
+    }
     kindSales.set(machine.kind, (kindSales.get(machine.kind) ?? 0) + row.gross);
     locationSales.set(location, (locationSales.get(location) ?? 0) + row.gross);
     quantities.set(machine.kind, (quantities.get(machine.kind) ?? 0) + row.quantity);
   }
   let change: number | null = null;
+  let comparison: { dates: ReportDates; amount: number; until?: string } | undefined;
   if (dates) {
     const [from, to] = dates;
     const dayCount = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
-    const previous = total(reportRows(transactions, machines, scope, [offsetDay(from, -dayCount), offsetDay(from, -1)])).gross;
+    const previousDates: ReportDates = [offsetDay(from, -dayCount), offsetDay(from, -1)];
+    const until = to === today && minute < 1439 ? minuteLabel(minute) : undefined;
+    const previous = total(reportRows(transactions, machines, scope, previousDates)
+      .filter(row => !until || row.day !== previousDates[1] || row.time <= until)).gross;
+    comparison = { dates: previousDates, amount: previous, until };
     if (previous > 0) change = (sums.gross - previous) / previous;
   }
-  return { dates, rows, sums, change, quantities: [...quantities], kindSales: rankedGroups(kindSales), locationSales: rankedGroups(locationSales) };
+  const menu = [...drinks.values()].sort((a,b) => b.quantity - a.quantity || b.gross - a.gross || a.name.localeCompare(b.name));
+  return { dates, rows, sums, change, comparison, menu, byPayment, quantities: [...quantities], kindSales: rankedGroups(kindSales), locationSales: rankedGroups(locationSales) };
 }
 
 export function reportCsv(rows: readonly Transaction[], scope: ReportScope) {

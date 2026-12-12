@@ -183,7 +183,7 @@ export function createDemo(today: string, scenario: Scenario = 'normal', market:
       }
     });
   }
-  transactions.sort((a, b) => (b.day + b.time + b.id).localeCompare(a.day + a.time + a.id));
+  transactions.sort((a, b) => b.day.localeCompare(a.day) || b.time.localeCompare(a.time) || b.id.localeCompare(a.id));
   const address = market === 'KH' ? 'TK Avenue, Phnom Penh' : marketLocations(market)[0].address[0];
   const orderCurrency = market === 'KH' ? 'USD' : markets[market].currency;
   const orderLine = (id: string, quantity: number) => snapshotSupplyLine(supplies.find(item => item.id === id)!, quantity, orderCurrency)!;
@@ -224,12 +224,21 @@ export function createDemo(today: string, scenario: Scenario = 'normal', market:
     { id: 'A-4', category: 'machines', code: 'machineErrorAlert', destination: 'machine/' + machines[3].id, context: machines[3].id, day: offsetDay(today, -1) },
     { id: 'A-5', category: 'machines', code: 'waterServiceAlert', destination: 'machine/' + machines[0].id, context: machines[0].id, day: offsetDay(today, -1) },
     { id: 'A-6', category: 'machines', code: 'salesAlert', destination: 'analytics', context: machines[8].id, day: offsetDay(today, -1) },
-    { id: 'A-7', category: 'payments', code: 'paymentAlert', destination: 'transaction/' + transactions[0].id, day: offsetDay(today, -1) },
+    { id: 'A-7', category: 'payments', code: 'paymentAlert', destination: 'transaction/' + transactions.find(row => row.day === offsetDay(today, -1) && row.machineId === machines[0].id && row.payment === 'digital')!.id, day: offsetDay(today, -1) },
     { id: 'A-8', category: 'orders', code: 'orderAlert', destination: 'order/' + orders[1].id, day: offsetDay(today, -2) },
     { id: 'A-9', category: 'service', code: 'routineAlert', destination: 'service', day: offsetDay(today, -2) },
     { id: 'A-10', category: 'news', code: 'newsAlert', destination: 'announcement', day: offsetDay(today, -3) },
   ];
   return { machines, transactions, orders, tickets, alerts };
+}
+
+export function minuteLabel(minute: number) {
+  return String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0');
+}
+
+export function recordedSales(rows: Transaction[], today: string, minute: number) {
+  const cutoff = minuteLabel(minute);
+  return rows.filter(row => row.day < today || (row.day === today && row.time <= cutoff));
 }
 
 export function total(rows: readonly Transaction[]) {

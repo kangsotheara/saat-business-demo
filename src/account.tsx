@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { version } from '../package.json';
-import { Camera, CircleHelp, FileText, Globe2, Info, Landmark, LogOut, Shield, UsersRound } from 'lucide-react';
+import { Camera, CircleHelp, FileText, Package, Globe2, Info, Landmark, LogOut, Shield, UsersRound } from 'lucide-react';
 import { useApp } from './context';
 import { ownerTransactions } from './machine-access';
 import { displayDay } from './i18n';
@@ -14,22 +14,51 @@ import { Bell, Building2, ChevronRight, DataList, Empty, Field, Headphones, Icon
 
 export function Profile() {
   const { state, set, t, go } = useApp();
-  const items = [
-    { code:'account', icon:Building2, path:'business-info' }, { code:'locations', icon:MapPin, path:'locations' },
-    ...(state.market === 'KH' ? [{ code:'wallet', icon:Wallet, path:'wallet' }] : []),
-    ...(state.market === 'VN' ? [{ code:'taxReporting', icon:FileText, path:'tax-reporting' }] : []),
-    ...(markets[state.market].paymentGateways ? [{ code:'paymentGateway', icon:Landmark, path:'payment-gateway', value: paymentGateways[state.paymentGatewaySettings.defaultGateway] }] : []),
-    { code:'supplies', icon:ShoppingCart, path:'supplies' }, { code:'addressBook', icon:MapPin, path:'delivery-addresses' },
-    { code:'team', icon:UsersRound, path:'team' },
-    ...(markets[state.market].wallet ? [{ code:'bank', icon:Landmark, path:'banks' }] : []),
-    { code:'preferences', icon:Bell, path:'preferences' }, { code:'language',icon:Globe2,path:'language',value: languages[state.lang] },
-    { code:'security',icon:Shield,path:'security' }, { code:'serviceCenter',icon:Headphones,path:'support' },
-    { code:'help',icon:CircleHelp,path:'help' }, { code:'terms',icon:Info,path:'terms' },
-    { code:'scenario',icon:Settings2,path:'scenario' },
+  const count = Object.values(state.cart).reduce((sum, item) => sum + item, 0);
+  const groups = [
+    { title: 'payments', color: 'mint', items: [
+      ...(state.market === 'KH' ? [{ code:'wallet', icon:Wallet, path:'wallet' }] : []),
+      ...(state.market === 'VN' ? [{ code:'taxReporting', icon:FileText, path:'tax-reporting' }] : []),
+      ...(markets[state.market].paymentGateways ? [{ code:'paymentGateway', icon:Landmark, path:'payment-gateway', value: paymentGateways[state.paymentGatewaySettings.defaultGateway] }] : []),
+      ...(markets[state.market].wallet ? [{ code:'bank', icon:Landmark, path:'banks' }] : []),
+    ] },
+    { title: 'orders', color: 'blue', items: [
+      { code:'supplies', icon:ShoppingCart, path:'supplies' },
+      { code:'cart', icon:ShoppingCart, path:'cart', value: String(count) },
+      { code:'historyOrders', icon:Package, path:'supplies/orders' },
+      { code:'addressBook', icon:MapPin, path:'delivery-addresses' },
+    ] },
+    { title: 'myBusiness', color: 'cyan', items: [
+      { code:'account', icon:Building2, path:'business-info' },
+      { code:'locations', icon:MapPin, path:'locations' },
+      { code:'team', icon:UsersRound, path:'team' },
+      { code:'serviceCenter', icon:Headphones, path:'support' },
+    ] },
+    { title: 'settings', color: 'blue', items: [
+      { code:'preferences', icon:Bell, path:'preferences' },
+      { code:'security',icon:Shield,path:'security' },
+      { code:'help',icon:CircleHelp,path:'help' }, { code:'terms',icon:Info,path:'terms' },
+      { code:'scenario',icon:Settings2,path:'scenario' },
+    ] },
   ];
   return <>
-    <div className="card profile-card"><span className="brand-mark">saat<span>.</span></span><div><h2>{state.businessName}</h2><p>{state.ownerName || t('defaultName')} · {t('owner')}</p><span className="badge online">{t('demo')}</span></div></div>
-    <div className="card grouped profile-options">{items.map(item=><button className="row" key={item.path} onClick={()=>go(item.path)}><IconTile icon={item.icon}/><span className="row-content"><strong>{t(item.code)}</strong></span>{item.value&&<small>{item.value}</small>}<ChevronRight size={16}/></button>)}</div>
+    <div className="card profile-card">
+      <span className="brand-mark">saat<span>.</span></span>
+      <div><h2>{state.businessName}</h2><p>{state.ownerName || t('defaultName')} · {t('owner')}</p>
+        <span className="badge online">{t(markets[state.market].name)} · {t('marketPreview')}</span>
+      </div>
+      <button type="button" className="text-button" onClick={() => go('language')} aria-label={t('language') + ' · ' + languages[state.lang]}>
+        <Globe2 size={16}/>{languages[state.lang]}
+      </button>
+    </div>
+    {groups.map(group => <Section key={group.title} title={t(group.title)}>
+      <div className="card grouped profile-options">
+        {group.items.map(item => <button className="row" key={item.path} onClick={() => go(item.path)}>
+          <IconTile icon={item.icon} color={group.color}/><span className="row-content"><strong>{t(item.code)}</strong></span>
+          {'value' in item && item.value && <small>{item.value}</small>}<ChevronRight size={16}/>
+        </button>)}
+      </div>
+    </Section>)}
     <div className="toolbar version"><span>{t('version')}</span><b>v{version}</b></div>
     <button className="secondary danger-button full" onClick={()=>set(old=>({...old,signedOut:true}))}><LogOut size={16}/>{t('logout')}</button>
   </>;
@@ -156,7 +185,7 @@ export function Scan() {
 
 const prompts = ['askToday','askBest','askAttention','askDecrease','askFilter','askImprove'];
 export function Assistant() {
-  const { data, t, today, lang, state } = useApp();
+  const { data, t, today, lang, state, fleet } = useApp();
   const [draft,setDraft] = useState('');
   const [messages,setMessages] = useState<{question:string;answer:string}[]>([]);
   function send(question:string, prompted?:string){
@@ -177,7 +206,7 @@ export function Assistant() {
       answer=amounts[0]&&amounts[0].gross>0?label(amounts[0].id)+' — '+money(amounts[0].gross)+' · '+t('gross'):t('emptyTitle');
     }
     if(key==='askAttention'){
-      const attention=data.machines.filter(machine=>machine.attention).map(machine=>label(machine.id));
+      const attention=Array.from(fleet.issues, ([id,issue]) => label(id) + ' · ' + t(issue.reason));
       answer=attention.length?attention.join('\n'):t('aiNoAttention');
     }
     if(key==='askDecrease'){

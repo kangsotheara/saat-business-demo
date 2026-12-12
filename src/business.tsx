@@ -1,5 +1,6 @@
-import { lazy, useMemo, useState } from 'react';
-import { List, Map as MapIcon } from 'lucide-react';
+import { lazy, useMemo } from 'react';
+import { useScreenState } from './screen-state';
+import { List, Map as MapIcon, SlidersHorizontal } from 'lucide-react';
 import { useApp } from './context';
 import { artByKind, kinds } from './data';
 import { displayDay, displaySync } from './i18n';
@@ -34,46 +35,76 @@ const VendingCoolingStatus = lazy(() => import('./vending-cooling-screen').then(
 const VendingCoolingSettings = lazy(() => import('./vending-cooling-screen').then(module => ({ default: module.VendingCoolingSettings })));
 
 export function Machines({ initial = '' }: { initial?: string }) {
-  const { data, state, t, lang, go } = useApp();
+  const { data, state, t, lang, go, fleet } = useApp();
   const pageSize = 12;
-  const [status, setStatus] = useState(['online','offline','attention'].includes(initial) ? initial : 'all');
-  const [kind, setKind] = useState<string>(kinds.find(item => item === initial) ?? 'all');
-  const [query, setQuery] = useState('');
-  const [view, setView] = useState<'list'|'map'>('list');
-  const [limit, setLimit] = useState(pageSize);
-  const queryText = query.trim().toLocaleLowerCase();
-  const locations = useMemo(() => new Map(data.locations.map(location => [location.id, location])), [data.locations]);
-  const totals = { all: data.machines.length, online: 0, offline: 0, attention: 0 };
-  const filtered = data.machines.filter(machine => {
-    totals[machine.status]++;
-    if (machine.attention) totals.attention++;
-    const location = machine.location ? locations.get(machine.location) : undefined;
-    const locationName = machineLocationOverride(state, machine);
-    const terms = [machine.name, machine.id, t(machine.kind), locationName, location?.name ?? t('unassignedLocation'), location?.km, ...(location?.address ?? [])].join(' ').toLocaleLowerCase();
-    const matchStatus = status === 'all' || (status === 'attention' ? machine.attention : machine.status === status);
-    return matchStatus && (kind === 'all' || machine.kind === kind) && terms.includes(queryText);
+  const defaults = { query: '', status: 'all', kind: 'all', location: 'all', role: 'all', view: 'list', limit: pageSize };
+  const [filters, setFilters] = useScreenState('fleet', {
+    ...defaults, status: ['online','offline','attention'].includes(initial) ? initial : 'all',
+    kind: kinds.find(item => item === initial) ?? 'all',
   });
+  const { query, status, kind, location, role, view, limit } = filters;
+  const update = (change: Partial<typeof filters>) => setFilters({ ...filters, limit: pageSize, ...change });
+  const queryText = query.trim().toLocaleLowerCase();
+  const locations = useMemo(() => new Map(data.locations.map(item => [item.id, item])), [data.locations]);
+  const totals = { all: 0, online: 0, offline: 0, attention: 0 };
+  const filtered = data.machines.filter(machine => {
+    if ((role !== 'all' && machineRole(machine) !== role) || (kind !== 'all' && machine.kind !== kind) ||
+      (location !== 'all' && (machine.location ?? '') !== location)) return false;
+    if (queryText) {
+      const site = machine.location ? locations.get(machine.location) : undefined;
+      const name = machineLocationOverride(state, machine);
+      const terms = [machine.name, machine.id, t(machine.kind), name, site?.name ?? t('unassignedLocation'), site?.km, ...(site?.address ?? [])];
+      if (!terms.join(' ').toLocaleLowerCase().includes(queryText)) return false;
+    }
+    totals.all++;
+    totals[machine.status]++;
+    const needsAction = fleet.issues.has(machine.id);
+    if (needsAction) totals.attention++;
+    return status === 'all' || (status === 'attention' ? needsAction : machine.status === status);
+  });
+  const extraFilters = [role, kind, location].filter(item => item !== 'all').length;
+  const [show, setShow] = useScreenState('filtersOpen', false);
   return <>
     <div className="card pad stack compact fleet-controls">
       <label className="search-field"><Search size={19}/><input type="search" aria-label={t('search')} placeholder={t('search')} value={query}
-        onChange={event => { setQuery(event.target.value); setLimit(pageSize); }}/></label>
-      <FilterBar value={status} options={Object.entries(totals).map(([value, count]) => ({ value, label: t(value) + ' (' + count + ')' }))}
-        onChange={value => { setStatus(value); setLimit(pageSize); }}/>
+        onChange={event => update({ query: event.target.value })}/></label>
+      <FilterBar value={status} options={Object.entries(totals).map(([value, count]) => ({ value, label: t(value) + ' ' + count }))}
+        onChange={value => update({ status: value })}/>
       <div className="toolbar">
-        <select aria-label={t('typeFilter')} value={kind} onChange={event => { setKind(event.target.value); setLimit(pageSize); }}>
+        <button type="button" className="plain-link" aria-expanded={show} onClick={() => setShow(!show)}><SlidersHorizontal size={16}/>
+          {t('filters')}{!!extraFilters && ' (' + extraFilters + ')'}</button>
+        <div className="view-switch">
+          {(['list','map'] as const).map(mode => {
+            const Icon = mode === 'list' ? List : MapIcon;
+            return <button key={mode} className={view === mode ? 'selected' : ''} aria-pressed={view === mode} onClick={() => update({ view: mode })}><Icon size={16}/>{t(mode)}</button>;
+          })}
+        </div>
+      </div>
+      {show && <div className="stack compact fleet-selects">
+        <select aria-label={t('typeFilter')} value={kind} onChange={event => update({ kind: event.target.value })}>
           <option value="all">{t('allTypes')}</option>
           {kinds.filter(item => item === kind || data.machines.some(machine => machine.kind === item))
             .map(item => <option key={item} value={item}>{t(item)}</option>)}
         </select>
-        <div className="view-switch"><button className={view==='list' ? 'selected' : ''} aria-pressed={view==='list'} onClick={() => setView('list')}><List size={16}/>{t('list')}</button><button className={view==='map' ? 'selected' : ''} aria-pressed={view==='map'} onClick={() => setView('map')}><MapIcon size={16}/>{t('map')}</button></div>
-      </div>
+        <select aria-label={t('locationFilter')} value={location} onChange={event => update({ location: event.target.value })}>
+          <option value="all">{t('allLocations')}</option>
+          {data.locations.map(item => <option key={item.id} value={item.id}>{lang === 'km' ? item.km : item.name}</option>)}
+          <option value="">{t('unassignedLocation')}</option>
+        </select>
+        <select aria-label={t('allRoles')} value={role} onChange={event => update({ role: event.target.value })}>
+          <option value="all">{t('allRoles')}</option>
+          {['owner','manager','viewer'].map(item => <option key={item} value={item}>{t(item)}</option>)}
+        </select>
+      </div>}
     </div>
-    <div className="section-note result-line"><span role="status">{filtered.length} {t('listResults')}</span><button className="plain-link" onClick={() => go('locations')}>{t('locations')}</button></div>
+    <div className="section-note result-line"><span role="status">{filtered.length} {t('listResults')}</span>
+      {(extraFilters > 0 || queryText || status !== 'all') && <button className="plain-link" onClick={() => update(defaults)}>{t('clear')}</button>}
+      <button className="plain-link" onClick={() => go('locations')}>{t('locations')}</button>
+    </div>
     {view === 'map' ? <LocationMap machines={filtered}/> : filtered.length ?
-      <><div className="stack compact">{filtered.slice(0, limit).map(machine => <MachineCard key={machine.id} machine={machine}/>)}</div>
-        {limit < filtered.length && <button className="secondary full" onClick={() => setLimit(current => current + pageSize)}>{t('more')}</button>}</> :
-      <Empty action={<button className="secondary" onClick={() => { setQuery(''); setKind('all'); setStatus('all'); setLimit(pageSize); }}>{t('clear')}</button>}/>}
-    <span className="sr-only" lang={lang}>{t('machines')}</span>
+      <><div className="stack compact">{filtered.slice(0, limit).map(machine => <MachineCard key={machine.id} machine={machine} actionable/>)}</div>
+        {limit < filtered.length && <button className="secondary full" onClick={() => update({ limit: limit + pageSize })}>{t('more')}</button>}</> :
+      <Empty action={<button className="secondary" onClick={() => update(defaults)}>{t('clear')}</button>}/>}
   </>;
 }
 

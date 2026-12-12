@@ -5,6 +5,23 @@ import { vietnamTaxCopy } from './vietnam-tax-copy.ts';
 
 const taxCopy = Object.fromEntries(Object.entries(vietnamTaxCopy).map(([key, value]) => ['tax.' + key, value]));
 const words: Record<string, [string, string]> = {
+  filters: ["Filters","តម្រង"],
+  allRoles: ["All roles","គ្រប់តួនាទី"],
+  restock: ["Refill stock","បំពេញស្តុក"],
+  simulateReceipt: ["Simulate successful payment","សាកល្បងទូទាត់ជោគជ័យ"],
+  dispatchPreview: ["Dispatch staff preview","សាកល្បងជាបុគ្គលិកដឹកជញ្ជូន"],
+  dispatchNote: ["This demo changes the order in this browser only. Use a sample photo for delivery proof.","ការសាកល្បងនេះផ្លាស់ប្តូរការបញ្ជាទិញក្នុងកម្មវិធីរុករកនេះប៉ុណ្ណោះ។ សូមប្រើរូបថតគំរូសម្រាប់បញ្ជាក់ការដឹកជញ្ជូន។"],
+  nextStage: ["Advance to","បន្តទៅ"],
+  quoteChanged: ["The new fee cancels the simulated payment. After saving, repeat the demo payment for the new total.","ថ្លៃថ្មីនឹងបោះបង់ការទូទាត់សាកល្បងចាស់។ ក្រោយរក្សាទុក សូមទូទាត់សាកល្បងឡើងវិញតាមចំនួនថ្មី។"],
+  repeatNote: ["Adds the same quantities to your cart at current prices. Review the new delivery fee at checkout.","បន្ថែមចំនួនដដែលទៅកន្ត្រកតាមតម្លៃបច្ចុប្បន្ន។ សូមពិនិត្យថ្លៃដឹកជញ្ជូនថ្មីមុនទូទាត់។"],
+  repeatOrder: ["Order again","បញ្ជាទិញម្តងទៀត"],
+  cartLimit: ["Check availability and the limit of 99 per item.","ពិនិត្យស្តុក និងចំនួនកំណត់ ៩៩ ក្នុងមួយមុខ។"],
+  cashEarnings: ["Cash earnings","ចំណូលសាច់ប្រាក់"],
+  digitalEarnings: ["Digital earnings","ចំណូលឌីជីថល"],
+  receiptSearch: ["Receipt ID, machine code, item or time","លេខបង្កាន់ដៃ ម៉ាស៊ីន មុខទំនិញ ឬម៉ោង"],
+  showReport: ["Show report","មើលរបាយការណ៍"],
+  myBusiness: ["My business","អាជីវកម្មរបស់ខ្ញុំ"],
+  marketPreview: ["Demo","សាកល្បង"],
   searchMachines: ["Search machines", "ស្វែងរកម៉ាស៊ីន"],
   machineManagerAccess: ["Manages machine operation and settings, and views sales reports and transactions.", "គ្រប់គ្រងប្រតិបត្តិការ និងការកំណត់ម៉ាស៊ីន ហើយអាចមើលរបាយការណ៍លក់ និងប្រតិបត្តិការទូទាត់។"],
   machineViewerAccess: ["Views machine status and performance summaries.", "មើលស្ថានភាពម៉ាស៊ីន និងសេចក្តីសង្ខេបប្រសិទ្ធភាព។"],
