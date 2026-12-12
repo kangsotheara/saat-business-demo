@@ -202,8 +202,19 @@ export function switchMarket(state: DemoState, market: Market): DemoState {
   };
 }
 
+export function trialState(query: string): DemoState | undefined {
+  const options = new URLSearchParams(query);
+  if (options.get('trial') !== '1') return;
+  const market = options.get('market');
+  const preview = isMarket(market) ? switchMarket(defaultState, market) : defaultState;
+  return { ...preview, lang: languageForMarket(preview.market, options.get('lang')) };
+}
+
+export const temporaryDemo = typeof window !== 'undefined' ? trialState(window.location.search) : undefined;
+
 export const demoService = {
   read(): DemoState {
+    if (temporaryDemo) return temporaryDemo;
     try {
       const saved = localStorage.getItem(key);
       if (!saved) return defaultState;
@@ -246,6 +257,7 @@ export const demoService = {
     }
   },
   persist(state: DemoState): boolean {
+    if (temporaryDemo) return true;
     try {
       localStorage.setItem(key, JSON.stringify(state));
       return true;

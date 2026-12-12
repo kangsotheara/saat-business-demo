@@ -38,7 +38,10 @@ for (const file of await readdir(new URL('media/coffee/', media))) {
 }
 const js = (await get(script[1])).toString().replace(/<\/script/gi, '<\\/script');
 const fontLicense = await get('/media/FONT-NOTICE.txt').then(b => b.toString()) + await get('/media/APACHE-2.0.txt').then(b => b.toString());
-const html = entry.replace(script[0], () => '<script>window.__SAAT_INLINE_ASSETS__=' + JSON.stringify(inlineAssets) + '</script>')
+const html = entry.replace(/<link rel="manifest"[^>]+>/g, '')
+  .replace('./mark.svg', inline('image/svg+xml', await get('/mark.svg')))
+  .replace('./icon-180.png', inline('image/png', await get('/icon-180.png')))
+  .replace(script[0], () => '<script>window.__SAAT_INLINE_ASSETS__=' + JSON.stringify(inlineAssets) + '</script>')
   .replace(stylesheet[0], () => '<style>' + css + '</style>')
   .replace('</head>', () => '<!--\n' + fontLicense + '\n--></head>')
   .replace('</body>', () => '<script type="module">' + js + '</script></body>');

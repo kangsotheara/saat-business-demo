@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CalendarDays, Download } from 'lucide-react';
 import { useApp } from './context';
 import { dateRange, formatMoney, offsetDay, total } from './data';
-import { displayDay, locale, tr } from './i18n';
+import { displayDay, displayMonth, tr } from './i18n';
 import { canManageMachine, ownsMachine } from './machine-access';
 import { markets } from './markets';
 import { monthStart, monthlyMachineSales, salesReportPeriods, salesReportRange, type SalesReportPeriod } from './machine-sales';
@@ -36,11 +36,10 @@ export function MachineDailySales({ machine, rows, showEarnings = false }: { mac
 
 export function MonthlyMachineChart({ machine, rows, payment }: { machine: Machine; rows: Transaction[]; payment: PaymentFilter }) {
   const { t, today, lang } = useApp();
-  const formatter = new Intl.DateTimeFormat(locale(lang), { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const amountKey = payment === 'all' ? 'gross' : payment;
   const buckets = monthlyMachineSales(rows, monthStart(today, -6), today).map(month => ({
     key: month.month,
-    label: formatter.format(new Date(month.month + 'T12:00:00Z')),
+    label: displayMonth(lang, month.month),
     shortLabel: month.month.slice(5, 7),
     amount: month[amountKey],
   }));

@@ -7,7 +7,7 @@ import { businessDay, marketLocations, minuteLabel, offsetDay, recordedSales, su
 import { fleetSummary } from './fleet';
 import { tr } from './i18n';
 import { localOperationTime } from './operation-schedule';
-import { applyPreviewAccount, demoService, switchMarket, type DemoState } from './service';
+import { applyPreviewAccount, demoService, switchMarket, temporaryDemo, type DemoState } from './service';
 import { applyPreviewRecords, machinePreviewFields, previewPatch, previewText } from './developer-preview';
 import { cambodiaMachineCurrency, isMarket, marketRoute, markets } from './markets';
 import type { Market } from './models';
@@ -58,7 +58,7 @@ function page(path:string, market: Market):Screen {
   const ledgerBack = market === 'LA' ? 'wallet' : 'analytics';
   const entries: Record<string, Screen> = {
     home: { title:'dashboard', content:<Dashboard/> },
-    machines: { title:'machines', content:<Machines initial={part}/> },
+    machines: { title:'machines', content:<Machines initial={part}/>, back: part ? 'home' : undefined },
     machine: { title:'machineDetails', content:<MachineDetail id={part}/>, back:'machines' },
     'machine-settings': { title:'machineSettings', content:<MachineExtra id={part} viewerId={tail || undefined}/>, back:(tail ? 'machine-settings/' : 'machine/')+part },
     'machine-cooling': { title:'coolingSchedule', content:<VendingCoolingSchedule key={part + '/' + market} id={part}/>, back:'machine-settings/'+part },
@@ -66,7 +66,7 @@ function page(path:string, market: Market):Screen {
     'machine-menu-report': { title:'menuSales',content:<MachineMenuReport id={part}/>,back:'machine/'+part },
     'machine-noodle': { title:'manageLocker',content:<NoodleLockerSettings id={part}/>,back:'machine/'+part },
     locations: { title:'locations',content:<LocationMap/>,back:'machines' },
-    analytics: { title:'reportsTab',content:<Reports query={query}/>,back:market === 'LA' ? 'home' : undefined },
+    analytics: { title:'reportsTab',content:<Reports query={query}/>,back:market === 'LA' || query ? 'home' : undefined },
     scan: { title:'scan',content:<Scan/> },
     wallet: { title:'wallet',content:<WalletScreen/>,back:market === 'KH' ? 'profile' : undefined },
     ledger: { title:'ledger',content:<Ledger view={part} id={tail} query={query}/>,
@@ -281,7 +281,7 @@ function App() {
     <div className="app-shell">
       {state.signedOut ? <main className="signed-out"><span className="brand-mark">saat<span>.</span></span><h1>{t('appName')}</h1><p>{t('loggedOut')}</p><button className="primary" onClick={()=>{set(old=>({...old,signedOut:false}));go('home');}}>{t('login')}</button></main>:<>
         <header className={'app-header '+(top?'home-header':'')}>
-          {top ? <><span className="app-brand" aria-hidden="true">s<span>.</span></span><div className="head-copy"><h1>{state.businessName}</h1><span>{state.ownerName||t('defaultName')} · {t('demo')}</span></div></> :
+          {top ? <><span className="app-brand" aria-hidden="true">s<span>.</span></span><div className="head-copy"><h1>{state.businessName}</h1><span>{state.ownerName||t('defaultName')} · {t(temporaryDemo ? 'trialMode' : 'demo')}</span></div></> :
             <>{current.back&&<button className="icon-button back-button" onClick={back} aria-label={t('back')}><ArrowLeft size={22}/></button>}<div className="head-copy"><h1>{t(current.title)}</h1></div></>}
           <label className="market-switch">
             <span aria-hidden="true">{market}<ChevronDown size={13}/></span>

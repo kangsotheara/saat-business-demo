@@ -22,6 +22,11 @@ const words: Record<string, [string, string]> = {
   showReport: ["Show report","មើលរបាយការណ៍"],
   myBusiness: ["My business","អាជីវកម្មរបស់ខ្ញុំ"],
   marketPreview: ["Demo","សាកល្បង"],
+  trialMode: ["Temporary demo","សាកល្បងបណ្តោះអាសន្ន"],
+  trialHelp: ["This preview uses sample data and resets on reload. Your saved demo stays separate.","គំរូនេះប្រើទិន្នន័យសាកល្បង ហើយកំណត់ឡើងវិញពេលផ្ទុកទំព័រឡើងវិញ។ ទិន្នន័យដែលអ្នកបានរក្សាទុកនៅដាច់ដោយឡែក។"],
+  trialLink: ["Open a temporary demo","បើកគំរូសាកល្បងបណ្តោះអាសន្ន"],
+  fleetPlaceholder: ["Name, code, or location","ឈ្មោះ លេខកូដ ឬទីតាំង"],
+  openingOrder: ["Pay by QR","ទូទាត់តាម QR"],
   searchMachines: ["Search machines", "ស្វែងរកម៉ាស៊ីន"],
   machineManagerAccess: ["Manages machine operation and settings, and views sales reports and transactions.", "គ្រប់គ្រងប្រតិបត្តិការ និងការកំណត់ម៉ាស៊ីន ហើយអាចមើលរបាយការណ៍លក់ និងប្រតិបត្តិការទូទាត់។"],
   machineViewerAccess: ["Views machine status and performance summaries.", "មើលស្ថានភាពម៉ាស៊ីន និងសេចក្តីសង្ខេបប្រសិទ្ធភាព។"],
@@ -587,9 +592,38 @@ export const tr = (lang: Lang, key: string) => {
 export const translate = (lang: Lang, text: LocalizedText) => text[languageIndex[lang]] ?? text[0];
 export const translationKeys = [...new Set([...Object.keys(words), ...Object.keys(regionalWords), ...Object.keys(taxCopy)])].sort();
 export const locale = (lang: Lang) => languageLocale[lang];
-export function displayDay(lang: Lang, day: string, showYear = false) {
-  return new Intl.DateTimeFormat(locale(lang), { month: 'short', day: 'numeric', year: showYear ? 'numeric' : undefined, timeZone: 'UTC' }).format(new Date(day.slice(0, 10) + 'T12:00:00Z'));
+// Embedded browser builds can silently substitute English for km-KH or lo-LA.
+const monthNames = {
+  km: ['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'],
+  lo: ['ມ.ກ.','ກ.ພ.','ມີ.ນ.','ເມ.ສ.','ພ.ພ.','ມິ.ຖ.','ກ.ລ.','ສ.ຫ.','ກ.ຍ.','ຕ.ລ.','ພ.ຈ.','ທ.ວ.'],
+} as const;
+const calendar = new Map<string, Intl.DateTimeFormat>();
+function dateFormatter(lang: Lang, mode: 'short' | 'year' | 'month') {
+  const key = lang + mode;
+  if (!calendar.has(key)) calendar.set(key, new Intl.DateTimeFormat(locale(lang), {
+    month: mode === 'month' ? 'long' : 'short', day: mode === 'month' ? undefined : 'numeric',
+    year: mode !== 'short' ? 'numeric' : undefined, timeZone: 'UTC',
+  }));
+  return calendar.get(key)!;
 }
-export function displaySync(lang: Lang, stamp: string, seconds = false) {
-  return new Intl.DateTimeFormat(locale(lang), { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second: seconds ? '2-digit' : undefined, timeZone: 'Asia/Phnom_Penh' }).format(new Date(stamp));
+export function displayMonth(lang: Lang, day: string) {
+  const date = new Date(day.slice(0, 10) + 'T12:00:00Z');
+  if (!Number.isFinite(date.getTime())) return '—';
+  if (lang === 'km' || lang === 'lo') return monthNames[lang][date.getUTCMonth()] + ' ' + date.getUTCFullYear();
+  return dateFormatter(lang, 'month').format(date);
+}
+export function displayDay(lang: Lang, day: string, showYear = false) {
+  const date = new Date(day.slice(0, 10) + 'T12:00:00Z');
+  if (!Number.isFinite(date.getTime())) return '—';
+  if (lang === 'km' || lang === 'lo') {
+    return date.getUTCDate() + ' ' + monthNames[lang][date.getUTCMonth()] + (showYear ? ' ' + date.getUTCFullYear() : '');
+  }
+  return dateFormatter(lang, showYear ? 'year' : 'short').format(date);
+}
+export function displaySync(lang: Lang, stamp: string, seconds = false, year = false) {
+  const time = Date.parse(stamp);
+  if (!Number.isFinite(time)) return '—';
+  // All three supported markets use UTC+07:00 year-round.
+  const local = new Date(time + 7 * 3600000).toISOString();
+  return displayDay(lang, local, year) + ' · ' + local.slice(11, seconds ? 19 : 16);
 }

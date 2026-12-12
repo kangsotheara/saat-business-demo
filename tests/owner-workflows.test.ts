@@ -10,6 +10,7 @@ import {
   advanceOrder, changeSupplyDelivery, mergeOrders, orderTotal, pricedCart, quoteSupplyDelivery, snapshotSupplyLine,
   supplyDepots, supplyOrderStages,
 } from '../src/supply-orders.ts';
+import { trialState } from '../src/service.ts';
 import { markets } from '../src/markets.ts';
 
 const today = '2026-12-12';
@@ -154,4 +155,12 @@ test('repeat order preserves existing quantities and rejects partial or oversize
   assert.equal(pricedCart({}, order, [], 'USD'), undefined);
   assert.equal(mergeOrders([demo.orders[0]], demo.orders).length, demo.orders.length);
   assert.equal(orderTotal({ ...order, lines: [{ id, quantity: 1 }] }), undefined);
+});
+
+test('fresh walkthroughs accept only supported country and language pairs', () => {
+  assert.equal(trialState(''), undefined);
+  assert.equal(trialState('trial=1&market=VN&lang=km')?.lang, 'vi');
+  assert.equal(trialState('trial=1&market=KH&lang=en')?.lang, 'en');
+  assert.equal(trialState('trial=1&market=LA')?.currency, 'LAK');
+  assert.equal(trialState('trial=1&market=unknown')?.market, 'KH');
 });

@@ -38,16 +38,16 @@ export function Reports({ query }: { query: string }) {
   const units = (kind: string) => number.format(quantities.get(kind) ?? 0) + ' ' + t('unit' + kind[0].toUpperCase() + kind.slice(1));
   const selectedKind = kinds.find(kind => kind === scope.kind);
   const selectedMachine = owned.find(machine => machine.id === scope.machine);
-  const dateLabel = dates && (displayDay(lang, dates[0], true) + (dates[0] === dates[1] ? '' : ' – ' + displayDay(lang, dates[1], true)));
+  const dateLabel = dates && (displayDay(lang, dates[0], dates[0] === dates[1] || dates[0].slice(0,4) !== dates[1].slice(0,4)) + (dates[0] === dates[1] ? '' : ' – ' + displayDay(lang, dates[1], true)));
   const share = (amount: number) => sums.gross > 0 ? amount / sums.gross : 0;
   const percent = new Intl.NumberFormat(locale(lang), { style: 'percent', maximumFractionDigits: 1 });
-  const delta = new Intl.NumberFormat(locale(lang), { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+  const delta = new Intl.NumberFormat(locale(lang), { style: 'percent', maximumFractionDigits: change && Math.abs(change) < .001 ? 3 : 1, signDisplay: 'exceptZero' });
   const update = (change: Partial<ReportScope>) => {
     if (change.kind !== undefined || change.location !== undefined) setSearch('');
     go(reportPath({ ...scope, ...change }), { replace: true });
   };
   const comparison = change === null ? undefined : <span className={'sales-comparison' + (change < 0 ? ' down' : '')}>
-    {change < 0 ? <TrendingDown size={15}/> : <TrendingUp size={15}/>}
+    {change < 0 ? <TrendingDown size={15}/> : change > 0 ? <TrendingUp size={15}/> : null}
     {delta.format(change)} {t('comparison')}
   </span>;
 

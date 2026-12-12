@@ -4,7 +4,7 @@ import { asset } from './assets';
 import { useApp } from './context';
 import { formatMoney, kinds } from './data';
 import { DeliveryAddressPicker } from './delivery-address-screen';
-import { displayDay, locale, translate } from './i18n';
+import { displayDay, displaySync, translate } from './i18n';
 import { currencyForMarket, markets } from './markets';
 import type { Currency, Order, OrderLine, Supply } from './models';
 import { useScreenState } from './screen-state';
@@ -311,7 +311,9 @@ export function OrderDetail({ id }: { id: string }) {
     <div className="card pad stack compact order-summary-head">
       <div className="toolbar"><strong>{order.id}</strong><Badge code={order.status}/></div>
       <small>{displayDay(lang, order.day, true)} · {currency}</small>
-      {order.status === 'awaitingPayment' && !editing && <LinkButton to={'order-payment/' + id} label={t('payOrderQr')}/>}
+      {order.status === 'awaitingPayment' && !editing && <button type="button" className="primary full" onClick={() => go('order-payment/' + id)}>
+        {t('openingOrder')} · {formatMoney(subtotal + (order.deliveryFee ?? 0), currency)}
+      </button>}
     </div>
     <OrderTimeline order={order}/>
     {!editing && order.status !== 'awaitingPayment' && <OrderStep key={order.status} order={order}/>}
@@ -388,9 +390,6 @@ function OrderProduct({ line, currency }: { line: OrderLine; currency: Currency 
 function OrderTimeline({ order }: { order: Order }) {
   const { lang, t } = useApp();
   const current = supplyOrderStages.indexOf(order.status);
-  const formatter = new Intl.DateTimeFormat(locale(lang), {
-    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Phnom_Penh',
-  });
   const latest = order.events?.findLastIndex(event => event.status === 'awaitingPayment') ?? 0;
   return <ol className="card pad order-timeline" aria-label={t('timeline')}>
     {supplyOrderStages.map((stage, index) => {
@@ -399,7 +398,7 @@ function OrderTimeline({ order }: { order: Order }) {
       return <li key={stage} className={index <= current ? 'is-complete' : ''} aria-current={index === current ? 'step' : undefined}>
         {index <= current ? <CheckCircle2 size={18} aria-hidden="true"/> : <Clock size={18} aria-hidden="true"/>}
         <div><strong>{t(stage)}</strong>{timed
-          ? <time dateTime={timestamp}>{formatter.format(new Date(timestamp))}</time>
+          ? <time dateTime={timestamp}>{displaySync(lang, timestamp, false, true)}</time>
           : index <= current && <small>{t('orderTimeNotRecorded')}</small>}</div>
       </li>;
     })}

@@ -12,6 +12,8 @@ The mobile-width React and TypeScript prototype for SAAT machine owners. The liv
 
 ### Review version 1.2.0
 
+For a clean walkthrough, [open a temporary English demo](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=KH&lang=en). Reloading resets its sample activity. The same option in Developer Preview opens the selected country and language. The standard build uses browser storage. For a phone home-screen launch use the normal Pages URL. The manifest and icons are bundled. The online version requires a connection.
+
 1. Select KH, VN or LA in the top bar. The sliders open the existing developer preview. Profile contains language settings. Switching markets preserves separate activity and returns from detail pages to Home.
 2. On Home, select a day in the chart. Tap the amount for that day's report or the count to see the receipts. All markets use the local UTC+07:00 business clock. The current period compares with the same number of preceding days through the same local minute on the final day.
 3. Open Needs attention. Review offline machines, filter dates within seven days, recorded empty stock, existing flags and active service requests. Use the ticket link to follow a case. Managers can open a prefilled service request. Viewers see status only. Machine search, role, location, list/map, pagination and receipt filters follow the browser history entry.

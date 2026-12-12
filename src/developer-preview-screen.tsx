@@ -10,7 +10,7 @@ import { tr, translationKeys } from './i18n';
 import { markets } from './markets';
 import type { Machine } from './models';
 import { paymentGateways } from './payment-gateways';
-import { previewAccount, previewMeterRecords, previewRevenueRecords } from './service';
+import { previewAccount, previewMeterRecords, previewRevenueRecords, temporaryDemo } from './service';
 import { Field } from './ui';
 
 const groupLabels = {
@@ -96,7 +96,9 @@ export function DeveloperPanel({ path, titleKey, onClose }: { path: string; titl
       <button type="button" className="icon-button" onClick={onClose} aria-label={label('closeSplitMessage')}><X size={18}/></button>
     </div>
     <div className="developer-scroll stack">
-      <p className="section-note">{label('developerHelp')}</p>
+      <p className="section-note">{label(temporaryDemo ? 'trialHelp' : 'developerHelp')}</p>
+      {!temporaryDemo && <a className="plain-link" target="_blank" rel="noopener noreferrer"
+        href={'?trial=1&market=' + market + '&lang=' + lang}>{label('trialLink')}</a>}
       <div className="split-actions">
         <button type="button" aria-pressed={tab === 'data'} className={tab === 'data' ? 'primary' : 'secondary'} onClick={() => setTab('data')}>{label('developerData')}</button>
         <button type="button" aria-pressed={tab === 'text'} className={tab === 'text' ? 'primary' : 'secondary'} onClick={() => setTab('text')}>{label('developerText')}</button>

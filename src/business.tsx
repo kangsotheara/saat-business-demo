@@ -62,11 +62,21 @@ export function Machines({ initial = '' }: { initial?: string }) {
     if (needsAction) totals.attention++;
     return status === 'all' || (status === 'attention' ? needsAction : machine.status === status);
   });
+  if (status === 'attention') {
+    const priority = (item: Machine) => {
+      if (!canManageMachine(item)) return 4;
+      const issue = fleet.issues.get(item.id);
+      if (item.status === 'offline') return 0;
+      if (issue?.ticket) return 2;
+      return issue?.reason === 'filterDueSoon' ? 3 : 1;
+    };
+    filtered.sort((a,b) => priority(a) - priority(b) || (fleet.issues.get(a.id)?.due ?? '').localeCompare(fleet.issues.get(b.id)?.due ?? ''));
+  }
   const extraFilters = [role, kind, location].filter(item => item !== 'all').length;
   const [show, setShow] = useScreenState('filtersOpen', false);
   return <>
     <div className="card pad stack compact fleet-controls">
-      <label className="search-field"><Search size={19}/><input type="search" aria-label={t('search')} placeholder={t('search')} value={query}
+      <label className="search-field"><Search size={19}/><input type="search" aria-label={t('search')} placeholder={t('fleetPlaceholder')} value={query}
         onChange={event => update({ query: event.target.value })}/></label>
       <FilterBar value={status} options={Object.entries(totals).map(([value, count]) => ({ value, label: t(value) + ' ' + count }))}
         onChange={value => update({ status: value })}/>
