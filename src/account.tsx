@@ -1,0 +1,201 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { version } from '../package.json';
+import { Camera, CircleHelp, FileText, Globe2, Info, Landmark, LogOut, Shield, UsersRound } from 'lucide-react';
+import { useApp } from './context';
+import { ownerTransactions } from './machine-access';
+import { displayDay } from './i18n';
+import { formatMoney, offsetDay, selectTransactions, total } from './data';
+import type { Scenario } from './models';
+import { normalizeDeliveryPhone } from './supply-orders';
+import { paymentGateways } from './payment-gateways';
+import { languageForMarket, languages, languagesForMarket, markets } from './markets';
+import { Bell, Building2, ChevronRight, DataList, Empty, Field, Headphones, IconTile, LinkButton, MapPin, Notice, ShoppingCart,
+  QrCode, Section, Settings2, Sparkles, Wallet } from './ui';
+
+export function Profile() {
+  const { state, set, t, go } = useApp();
+  const items = [
+    { code:'account', icon:Building2, path:'business-info' }, { code:'locations', icon:MapPin, path:'locations' },
+    ...(state.market === 'KH' ? [{ code:'wallet', icon:Wallet, path:'wallet' }] : []),
+    ...(state.market === 'VN' ? [{ code:'taxReporting', icon:FileText, path:'tax-reporting' }] : []),
+    ...(markets[state.market].paymentGateways ? [{ code:'paymentGateway', icon:Landmark, path:'payment-gateway', value: paymentGateways[state.paymentGatewaySettings.defaultGateway] }] : []),
+    { code:'supplies', icon:ShoppingCart, path:'supplies' }, { code:'addressBook', icon:MapPin, path:'delivery-addresses' },
+    { code:'team', icon:UsersRound, path:'team' },
+    ...(markets[state.market].wallet ? [{ code:'bank', icon:Landmark, path:'banks' }] : []),
+    { code:'preferences', icon:Bell, path:'preferences' }, { code:'language',icon:Globe2,path:'language',value: languages[state.lang] },
+    { code:'security',icon:Shield,path:'security' }, { code:'serviceCenter',icon:Headphones,path:'support' },
+    { code:'help',icon:CircleHelp,path:'help' }, { code:'terms',icon:Info,path:'terms' },
+    { code:'scenario',icon:Settings2,path:'scenario' },
+  ];
+  return <>
+    <div className="card profile-card"><span className="brand-mark">saat<span>.</span></span><div><h2>{state.businessName}</h2><p>{state.ownerName || t('defaultName')} · {t('owner')}</p><span className="badge online">{t('demo')}</span></div></div>
+    <div className="card grouped profile-options">{items.map(item=><button className="row" key={item.path} onClick={()=>go(item.path)}><IconTile icon={item.icon}/><span className="row-content"><strong>{t(item.code)}</strong></span>{item.value&&<small>{item.value}</small>}<ChevronRight size={16}/></button>)}</div>
+    <div className="toolbar version"><span>{t('version')}</span><b>v{version}</b></div>
+    <button className="secondary danger-button full" onClick={()=>set(old=>({...old,signedOut:true}))}><LogOut size={16}/>{t('logout')}</button>
+  </>;
+}
+
+export function BusinessInfo() {
+  const { t, set, state, toast } = useApp();
+  const [draftName, setName] = useState<string>();
+  const [draftBusiness, setBusiness] = useState<string>();
+  const [draftPhone, setPhone] = useState<string>();
+  const [phoneError, setPhoneError] = useState(false);
+  const name = draftName ?? (state.ownerName || t('defaultName'));
+  const business = draftBusiness ?? state.businessName;
+  const phone = draftPhone ?? state.ownerPhone;
+  return <form className="card pad stack" onSubmit={event => {
+    event.preventDefault();
+    if (!name.trim() || !business.trim()) return;
+    const normalized = phone.trim() ? normalizeDeliveryPhone(phone) : '';
+    if (normalized === undefined) { setPhoneError(true); return; }
+    set(old => ({ ...old, ownerName: name.trim(), businessName: business.trim(), ownerPhone: normalized }));
+    toast(t('saved'));
+  }}>
+    <Field label={t('name')}><input required value={name} maxLength={60} onChange={event => setName(event.target.value)}/></Field>
+    <Field label={t('businessName')}><input required value={business} maxLength={80} onChange={event => setBusiness(event.target.value)}/></Field>
+    <Field label={t('defaultPhone')}><input type="tel" autoComplete="tel" maxLength={25} value={phone} onChange={event => { setPhone(event.target.value); setPhoneError(false); }}/></Field>
+    {phoneError && <Notice tone="danger">{t('deliveryPhoneInvalid')}</Notice>}
+    <button className="primary" type="submit">{t('save')}</button>
+  </form>;
+}
+export function Language() {
+  const { state, set, t } = useApp();
+  return <div className="card grouped">{languagesForMarket(state.market).map(lang=><label className="row choice" key={lang}><IconTile icon={Globe2}/><span className="row-content"><strong lang={lang}>{languages[lang]}</strong></span><input type="radio" name="language" checked={state.lang===lang} onChange={()=>set(old=>({...old,lang:languageForMarket(old.market,lang)}))}/><span className="sr-only">{t('language')}</span></label>)}</div>;
+}
+export function Preferences() {
+  const { t, state, set } = useApp();
+  return <div className="card grouped">{(['noticeMachine','noticePayment','noticeOrder'] as const).map(key=><label className="row choice" key={key}><IconTile icon={Bell}/><span className="row-content"><strong>{t(key)}</strong></span><input className="switch" role="switch" type="checkbox" checked={state.preferences[key]} onChange={event=>{const checked=event.target.checked;set(old=>({...old,preferences:{...old.preferences,[key]:checked}}));}}/></label>)}</div>;
+}
+export function Scenarios() {
+  const { state, set, t } = useApp();
+  const options: { value: Scenario; label:string }[] = [{value:'normal',label:'normal'},{value:'offline',label:'offlineScenario'},{value:'empty',label:'emptyScenario'},{value:'error',label:'error'}];
+  return <><Notice tone="info">{t('demoMode')}</Notice><div className="card grouped">{options.map(({value,label})=><label className="row choice" key={value}><span className="row-content"><strong>{t(label)}</strong></span><input type="radio" name="scenario" checked={state.scenario===value} onChange={()=>set(old=>({...old,scenario:value}))}/></label>)}</div></>;
+}
+export function Security() {
+  const { t, toast } = useApp();
+  const [pass,setPass] = useState('');
+  const [complete,setComplete] = useState(false);
+  return <><Notice tone="info">{t('securityNote')}</Notice><form className="card pad stack" onSubmit={event=>{event.preventDefault();if(pass.length>=8){setPass('');setComplete(true);toast(t('saved'));}}}>
+    <Field label={t('changePassword')}><input type="password" autoComplete="new-password" value={pass} onChange={event=>{setPass(event.target.value);setComplete(false);}} minLength={8} required/></Field>
+    <p className="section-note">{complete?t('saved'):t('passwordRule')}</p><button className="primary">{t('save')}</button>
+  </form></>;
+}
+export function Help({ type }: { type:'help'|'terms'|'announcement' }) {
+  const { state, t } = useApp();
+  const wallet = markets[state.market].wallet;
+  if (type==='terms') return <div className="card pad"><p>{t('privacy')}</p><p>{t(wallet ? 'demoFinance' : 'directPayments')}</p><p>{t('orderSimulation')}</p></div>;
+  if (type==='announcement') return <div className="card pad"><h2>{t('newsAlert')}</h2><p>{t('announcementBody')}</p><LinkButton to="home" label={t('dashboard')}/></div>;
+  return <div className="card pad faq">{[['offlineAlert','offlineNotice'],wallet ? ['available','cashWallet'] : ['digital','directPayments'],['scanTitle','scanText'],['orderDetails','orderSimulation']].map(([label,text])=><details key={label}><summary>{t(label)}</summary><p>{t(text)}</p></details>)}</div>;
+}
+
+type Detector = { detect: (source: ImageBitmap | HTMLVideoElement) => Promise<{rawValue:string}[]> };
+type DetectorConstructor = new (config:{formats:string[]}) => Detector;
+const codeFrom = (code:string) => code.trim().toUpperCase().split(/[/:#?=\s]+/).at(-1) ?? '';
+
+export function Scan() {
+  const { data, t, go } = useApp();
+  const [code,setCode] = useState('');
+  const [message,setMessage] = useState('');
+  const [camera,setCamera] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  const scanInFlight = useRef(false);
+  const detector = () => {
+    const ctor = (window as Window & { BarcodeDetector?: DetectorConstructor }).BarcodeDetector;
+    return ctor ? new ctor({formats:['qr_code']}) : null;
+  };
+  const openCode = (raw:string) => {
+    const value = codeFrom(raw);
+    const found = data.machines.find(machine=>machine.id.toUpperCase()===value);
+    if(found) {setCamera(false);go('machine/'+found.id);return true;}
+    setMessage(t('notFound'));return false;
+  };
+  useEffect(()=>{
+    if(!camera) return;
+    const reader=detector();
+    if(!reader || !navigator.mediaDevices?.getUserMedia) {setMessage(t('scanUnsupported'));setCamera(false);return;}
+    let stream:MediaStream|undefined;
+    let timer:number|undefined;
+    let active=true;
+    navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(media=>{
+      if(!active){media.getTracks().forEach(track=>track.stop());return;}
+      stream=media;if(video.current){video.current.srcObject=media;void video.current.play().catch(()=>setMessage(t('scanUnsupported')));}
+      timer=window.setInterval(async()=>{
+        if(scanInFlight.current||!video.current||video.current.readyState<2)return;
+        scanInFlight.current=true;
+        try { const captures=await reader.detect(video.current);if(active&&captures[0])openCode(captures[0].rawValue); } catch { /* frame unavailable */ }
+        finally {scanInFlight.current=false;}
+      },320);
+    }).catch(()=>{if(active){setMessage(t('scanUnsupported'));setCamera(false);}});
+    return ()=>{active=false;clearInterval(timer);stream?.getTracks().forEach(track=>track.stop());};
+  },[camera,data.machines]);
+  async function fromPhoto(file?:File) {
+    if(!file)return;
+    const reader=detector();
+    if(!reader){setMessage(t('scanUnsupported'));return;}
+    try {
+      const bitmap=await createImageBitmap(file);
+      try {const captures=await reader.detect(bitmap);if(captures[0])openCode(captures[0].rawValue);else setMessage(t('noQr'));}
+      finally {bitmap.close();}
+    } catch {setMessage(t('noQr'));}
+  }
+  return <>
+    <div className="scan-panel"><div className="scan-target">{camera?<video ref={video} playsInline muted/>:<QrCode size={76}/>}</div><h2>{t('scanTitle')}</h2><p>{t('scanText')}</p></div>
+    <div className="split-actions">
+      <button className="secondary" onClick={()=>{setMessage('');setCamera(!camera);}}><Camera size={19}/>{t(camera?'cameraStop':'scanCamera')}</button>
+      <label className="secondary file-button">{t('scanPhoto')}<input type="file" accept="image/*" onChange={event=>{void fromPhoto(event.target.files?.[0]);event.target.value='';}}/></label>
+    </div>
+    <form className="card pad stack" onSubmit={event=>{event.preventDefault();openCode(code);}}>
+      <Field label={t('manually')}><input value={code} required placeholder="SW-TK001" onChange={event=>{setMessage('');setCode(event.target.value);}} autoCapitalize="characters"/></Field>
+      {message&&<Notice>{message}</Notice>}
+      <button className="primary">{t('openMachine')}</button>
+    </form>
+    {data.machines[0]&&<button className="plain-link" onClick={()=>{setCode(data.machines[0].id);setMessage('');}}>{t('demoMode')} · {data.machines[0].id}</button>}
+  </>;
+}
+
+const prompts = ['askToday','askBest','askAttention','askDecrease','askFilter','askImprove'];
+export function Assistant() {
+  const { data, t, today, lang, state } = useApp();
+  const [draft,setDraft] = useState('');
+  const [messages,setMessages] = useState<{question:string;answer:string}[]>([]);
+  function send(question:string, prompted?:string){
+    const value=question.trim();if(!value)return;
+    const lower=value.toLowerCase();
+    const key = prompted ?? (/(filter|តម្រង|lõi lọc|ໄສ້ຕອງ)/.test(lower)?'askFilter':/(attention|offline|តាមដាន|theo dõi|mất kết nối|ຕິດຕາມ|ອອບລາຍ)/.test(lower)?'askAttention':/(best|ល្អជាង|tốt nhất|ດີທີ່ສຸດ)/.test(lower)?'askBest':/(decrease|change|ប្រែប្រួល|ធ្លាក់|giảm|thay đổi|ຫຼຸດ|ປ່ຽນແປງ)/.test(lower)?'askDecrease':/(improve|កែលម្អ|cải thiện|ປັບປຸງ)/.test(lower)?'askImprove':/(earn|today|ចំណូល|ថ្ងៃនេះ|doanh thu|thu nhập|hôm nay|ລາຍຮັບ|ມື້ນີ້)/.test(lower)?'askToday':'');
+    const sales = ownerTransactions(data.transactions, data.machines);
+    const rows=selectTransactions(sales,state.currency,[today,today]);
+    const current=total(rows);
+    const money=(value:number)=>formatMoney(value,state.currency);
+    const label=(id:string)=>{const machine=data.machines.find(item=>item.id===id);return machine?(lang==='en'?machine.name:'SAAT '+t(machine.kind))+' · '+id:id;};
+    let answer=t('aiFallback');
+    if(key==='askToday') answer=markets[state.market].wallet
+      ? t('earnings')+': '+money(current.owner)+' · '+t('gross')+': '+money(current.gross)
+      : t('gross')+': '+money(current.gross)+' · '+t('cash')+': '+money(current.cash)+' · '+t('digital')+': '+money(current.digital);
+    if(key==='askBest'){
+      const amounts=data.machines.filter(machine=>machine.currency===state.currency).map(machine=>({id:machine.id,gross:total(rows.filter(row=>row.machineId===machine.id)).gross})).sort((a,b)=>b.gross-a.gross);
+      answer=amounts[0]&&amounts[0].gross>0?label(amounts[0].id)+' — '+money(amounts[0].gross)+' · '+t('gross'):t('emptyTitle');
+    }
+    if(key==='askAttention'){
+      const attention=data.machines.filter(machine=>machine.attention).map(machine=>label(machine.id));
+      answer=attention.length?attention.join('\n'):t('aiNoAttention');
+    }
+    if(key==='askDecrease'){
+      const yesterday=offsetDay(today,-1);
+      answer=t('today')+': '+money(current.gross)+' · '+t('yesterday')+': '+money(total(selectTransactions(sales,state.currency,[yesterday,yesterday])).gross)+'\n'+t('aiCompare');
+    }
+    if(key==='askFilter'){
+      const dates=data.machines.filter(machine=>(machine.water || machine.ice) && machine.maintenance).sort((a,b)=>a.maintenance!.next.localeCompare(b.maintenance!.next)).map(machine=>label(machine.id)+' — '+displayDay(lang,machine.maintenance!.next));
+      answer=dates.length?dates.join('\n'):t('emptyTitle');
+    }
+    if(key==='askImprove')answer=t('aiImprove');
+    setMessages(old=>[...old,{question:value,answer}]);setDraft('');
+  }
+  const submit=(event:FormEvent)=>{event.preventDefault();send(draft);};
+  return <>
+    <div className="card pad assistant-card"><IconTile icon={Sparkles} color="blue"/><div><strong>{t('assistant')}</strong><p>{t('assistantDemo')}</p></div></div>
+    <div className="assistant-suggestions">{prompts.map(key=><button key={key} className="secondary" onClick={()=>send(t(key),key)}>{t(key)}</button>)}</div>
+    {messages.length>0&&<div className="stack" aria-live="polite">{messages.map((message,index)=><div className="chat-pair" key={index}><p className="question">{message.question}</p><p className="answer">{message.answer}</p></div>)}</div>}
+    <form className="card pad stack" onSubmit={submit}><Field label={t('ask')}><input value={draft} onChange={event=>setDraft(event.target.value)} required maxLength={280}/></Field><button className="primary">{t('send')}</button></form>
+  </>;
+}

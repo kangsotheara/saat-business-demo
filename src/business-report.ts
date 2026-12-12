@@ -1,0 +1,126 @@
+import { dateRange, offsetDay, total } from './data.ts';
+import { csvText } from './download.ts';
+import { ownsMachine } from './machine-access.ts';
+import { currencyForMarket, markets } from './markets.ts';
+import type { Currency, Kind, Machine, Market, Transaction } from './models.ts';
+
+export const reportPeriods = ['today', 'yesterday', 'week', 'month', 'lastMonth', 'custom'] as const;
+export type ReportPeriod = typeof reportPeriods[number];
+export type ReportPayment = Transaction['payment'] | 'all';
+export type ReportDates = readonly [string, string];
+
+export interface ReportScope {
+  market: Market;
+  currency: Currency;
+  period: ReportPeriod;
+  custom: ReportDates;
+  kind: string;
+  location: string;
+  machine: string;
+}
+
+export function readReportScope(query: string, market: Market, currency: Currency, today: string): ReportScope {
+  let params = new URLSearchParams(query);
+  if (params.has('market') && params.get('market') !== market) params = new URLSearchParams();
+  const period = reportPeriods.find(value => value === params.get('period')) ?? 'week';
+  const week = dateRange('week', today);
+  return {
+    market, currency: currencyForMarket(market, params.get('currency') ?? currency), period,
+    custom: [params.get('from') ?? week[0], params.get('to') ?? week[1]],
+    kind: params.get('kind') ?? 'all', location: params.get('location') ?? 'all', machine: params.get('machine') ?? 'all',
+  };
+}
+
+export function reportQuery(scope: ReportScope) {
+  const params = new URLSearchParams({ market: scope.market, currency: scope.currency, period: scope.period });
+  if (scope.period === 'custom') {
+    params.set('from', scope.custom[0]);
+    params.set('to', scope.custom[1]);
+  }
+  if (scope.kind !== 'all') params.set('kind', scope.kind);
+  if (scope.location !== 'all') params.set('location', scope.location);
+  if (scope.machine !== 'all') params.set('machine', scope.machine);
+  return params;
+}
+
+export function reportPath(scope: ReportScope, view: 'analytics' | 'ledger' = 'analytics', payment: ReportPayment = 'all') {
+  const params = reportQuery(scope);
+  if (view === 'ledger' && payment !== 'all') params.set('payment', payment);
+  return (view === 'ledger' ? 'ledger/report' : view) + '?' + params;
+}
+
+export function reportPayment(query: string, market: Market): ReportPayment {
+  const params = new URLSearchParams(query);
+  if (params.has('market') && params.get('market') !== market) return 'all';
+  const value = params.get('payment');
+  return value === 'cash' || value === 'digital' ? value : 'all';
+}
+
+export function oldestReportDate(today: string) {
+  return offsetDay(today, -89);
+}
+
+function isDate(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && offsetDay(value, 0) === value;
+}
+
+export function reportDates(scope: ReportScope, today: string): ReportDates | null {
+  if (scope.period !== 'custom') return dateRange(scope.period, today);
+  const [from, to] = scope.custom;
+  return isDate(from) && isDate(to) && from >= oldestReportDate(today) && from <= to && to <= today ? scope.custom : null;
+}
+
+export function matchesReportScope(machine: Machine, scope: ReportScope) {
+  return ownsMachine(machine) && (scope.machine === 'all' || machine.id === scope.machine) &&
+    (scope.kind === 'all' || machine.kind === scope.kind) &&
+    (scope.location === 'all' || (machine.location ?? '') === scope.location);
+}
+
+export function reportRows(transactions: readonly Transaction[], machines: readonly Machine[], scope: ReportScope,
+  dates: ReportDates, payment: ReportPayment = 'all') {
+  const ids = new Set(machines.filter(machine => matchesReportScope(machine, scope)).map(machine => machine.id));
+  return transactions.filter(row => ids.has(row.machineId) && row.currency === scope.currency &&
+    row.day >= dates[0] && row.day <= dates[1] && (payment === 'all' || row.payment === payment));
+}
+
+function rankedGroups<T extends string>(groups: Map<T, number>) {
+  return [...groups].sort(([left, a], [right, b]) => b - a || left.localeCompare(right));
+}
+
+export function summarizeReport(transactions: readonly Transaction[], machines: readonly Machine[], scope: ReportScope, today: string) {
+  const dates = reportDates(scope, today);
+  const rows = dates ? reportRows(transactions, machines, scope, dates) : [];
+  const sums = total(rows);
+  const kindSales = new Map<Kind, number>();
+  const locationSales = new Map<string, number>();
+  const quantities = new Map<Kind, number>();
+  const byId = new Map(machines.map(machine => [machine.id, machine]));
+  for (const row of rows) {
+    const machine = byId.get(row.machineId);
+    if (!machine) continue;
+    const location = machine.location ?? '';
+    kindSales.set(machine.kind, (kindSales.get(machine.kind) ?? 0) + row.gross);
+    locationSales.set(location, (locationSales.get(location) ?? 0) + row.gross);
+    quantities.set(machine.kind, (quantities.get(machine.kind) ?? 0) + row.quantity);
+  }
+  let change: number | null = null;
+  if (dates) {
+    const [from, to] = dates;
+    const dayCount = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+    const previous = total(reportRows(transactions, machines, scope, [offsetDay(from, -dayCount), offsetDay(from, -1)])).gross;
+    if (previous > 0) change = (sums.gross - previous) / previous;
+  }
+  return { dates, rows, sums, change, quantities: [...quantities], kindSales: rankedGroups(kindSales), locationSales: rankedGroups(locationSales) };
+}
+
+export function reportCsv(rows: readonly Transaction[], scope: ReportScope) {
+  const showOwner = markets[scope.market].wallet;
+  const header = ['Date', 'Time (UTC+07:00)', 'Transaction ID', 'Machine ID', 'Item', 'Payment method',
+    'Quantity', 'Currency', 'Gross sales', ...(showOwner ? ['Owner earnings'] : []), 'Source'];
+  const money = (amount: number) => scope.currency === 'USD' ? (amount / 100).toFixed(2) : String(amount);
+  const data = rows.map(row => [
+    ...[row.day, row.time, row.id, row.machineId, row.itemName ?? '', row.payment].map(csvText),
+    row.quantity, csvText(scope.currency), money(row.gross), ...(showOwner ? [money(row.owner)] : []), csvText('Demo'),
+  ].join(','));
+  return '\uFEFF' + [header.map(csvText).join(','), ...data].join('\r\n') + '\r\n';
+}

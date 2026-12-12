@@ -1,0 +1,150 @@
+import { useState, type ReactNode } from 'react';
+import {
+  Activity, ArrowDown, ArrowUpRight, Bell, Building2, Check, ChevronRight, CircleAlert,
+  CreditCard, Droplet, Headphones, House, LayoutGrid, MapPin, Package, QrCode, ReceiptText,
+  Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, TrendingUp, UserRound, Wallet, Wifi,
+  WifiOff, Wrench, type LucideIcon,
+} from 'lucide-react';
+import { useApp } from './context';
+import { previewPatch } from './developer-preview';
+import { displayDay, displaySync, translate } from './i18n';
+import { artByKind, formatMoney, offsetDay, total } from './data';
+import type { Currency, Machine, Transaction } from './models';
+import { machineRole } from './machine-access';
+import { markets } from './markets';
+import { machineLocationOverride, machineOperatingState } from './service';
+
+export { Activity, ArrowDown, ArrowUpRight, Bell, Building2, Check, ChevronRight, CircleAlert, CreditCard,
+  Droplet, Headphones, House, LayoutGrid, MapPin, Package, QrCode, ReceiptText, Search, Settings2,
+  ShieldCheck, ShoppingCart, Sparkles, TrendingUp, UserRound, Wallet, Wifi, WifiOff, Wrench };
+
+export function ProductArt({ art, alt, className = '' }: { art: number; alt: string; className?: string }) {
+  const x = art % 4 * (100 / 3);
+  const y = Math.floor(art / 4) * (100 / 3);
+  return <span role="img" aria-label={alt} className={'product-art ' + className} style={{ backgroundPosition: x + '% ' + y + '%' }} />;
+}
+export function Section({ title, action, children, className = '' }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  return <section className={'section ' + className}><div className="section-heading"><h2>{title}</h2>{action}</div>{children}</section>;
+}
+export function LinkButton({ label, to }: { label: string; to: string }) {
+  const { go } = useApp();
+  return <button className="text-button" onClick={() => go(to)}>{label}<ChevronRight size={15} /></button>;
+}
+export function Action({ label, icon: Icon, to, color = 'cyan' }: { label: string; icon: LucideIcon; to: string; color?: string }) {
+  const { go } = useApp();
+  return <button className="quick-action" onClick={() => go(to)}><span className={'icon-tile ' + color}><Icon size={21} /></span><span>{label}</span></button>;
+}
+export function IconTile({ icon: Icon, color = 'cyan' }: { icon: LucideIcon; color?: string }) {
+  return <span className={'icon-tile ' + color}><Icon size={19} /></span>;
+}
+export function Metric({ icon: Icon, value, label, color = 'cyan', foot, onClick }: { icon: LucideIcon; value: string | number; label: string; color?: string; foot?: string; onClick?: () => void }) {
+  const content = <><IconTile icon={Icon} color={color}/><strong>{value}</strong><span>{label}</span>{foot && <small>{foot}</small>}</>;
+  return onClick ? <button className="metric card" onClick={onClick}>{content}</button> : <div className="metric card">{content}</div>;
+}
+export function Badge({ code }: { code: string }) {
+  const { t } = useApp();
+  return <span className={'badge ' + code}><span aria-hidden="true" />{t(code)}</span>;
+}
+export function FilterBar({ value, options, onChange }: { value: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {
+  return <div className="filter-bar">{options.map(option => <button key={option.value} className={value === option.value ? 'selected' : ''} aria-pressed={value === option.value} onClick={() => onChange(option.value)}>{option.label}</button>)}</div>;
+}
+export function CurrencyPicker({ value, onChange }: { value?: Currency; onChange?: (currency: Currency) => void } = {}) {
+  const { state, set, t } = useApp();
+  const currencies: readonly Currency[] = markets[state.market].currencies;
+  const currency = value ?? state.currency;
+  if (currencies.length === 1) return <span className="currency currency-single" aria-label={t('currency') + ' ' + currency}>{currency}</span>;
+  return <div className="currency" role="group" aria-label={t('currency')}>{currencies.map(item =>
+    <button type="button" key={item} aria-pressed={currency === item} className={currency === item ? 'selected' : ''}
+      onClick={() => onChange ? onChange(item) : set(old => ({ ...old, currency: item }))}>{item}</button>)}</div>;
+}
+export function LocationName({ id, address = false }: { id: string | null; address?: boolean }) {
+  const { data, lang, t } = useApp();
+  const location = data.locations.find(item => item.id === id);
+  if (!location) return <>{id || t('unassignedLocation')}</>;
+  return <>{address ? translate(lang,location.address) : lang === 'km' ? location.km : location.name}</>;
+}
+export function MachineLocation({ machine }: { machine: Machine }) {
+  const { state } = useApp();
+  const label = machineLocationOverride(state, machine);
+  return label ? <>{label}</> : <LocationName id={machine.location}/>;
+}
+export function MachineName({ machine }: { machine: Machine }) {
+  const { lang, t, state } = useApp();
+  const name = previewPatch(state.developerPreviews, state.market, 'machines', machine.id)?.name;
+  return <>{lang === 'en' || typeof name === 'string' || (machine.kind === 'noodle' && machine.name !== 'SAAT Noodle Locker') ? machine.name : 'SAAT ' + t(machine.kind)}</>;
+}
+export function Empty({ message, action }: { message?: string; action?: ReactNode }) {
+  const { t } = useApp();
+  return <div className="blank card"><IconTile icon={LayoutGrid}/><h3>{t('emptyTitle')}</h3><p>{message ?? t('emptyText')}</p>{action}</div>;
+}
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="field"><span>{label}</span>{children}</label>;
+}
+export function DataList({ entries }: { entries: [ReactNode, ReactNode][] }) {
+  return <dl className="data-list">{entries.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+}
+export function Notice({ children, tone = 'warn' }: { children: ReactNode; tone?: 'warn' | 'info' | 'danger' }) {
+  return <div className={'notice ' + tone}><CircleAlert size={18}/><div>{children}</div></div>;
+}
+export function MachineCard({ machine }: { machine: Machine }) {
+  const { data, today, operationTime, t, go, lang, state } = useApp();
+  const operation = machineOperatingState(state, machine, operationTime);
+  const role = machineRole(machine);
+  const sums = total(data.transactions.filter(row => row.day === today && row.machineId === machine.id && row.currency === machine.currency));
+  return <button className="row card machine-row" onClick={() => go('machine/' + machine.id)}>
+    <ProductArt art={artByKind[machine.kind]} alt={t(machine.kind)} />
+    <span className="row-content"><strong><MachineName machine={machine}/></strong><small>{machine.id} · <MachineLocation machine={machine}/></small><span className="row-meta">{formatMoney(sums.gross, machine.currency)} <span>· {sums.count} {t('saleCount')}</span></span><small className="sync-line">{t('synced')} {displaySync(lang,machine.lastSync)}</small></span>
+    <span className="row-right">{role !== 'owner' && <Badge code={role}/>}<Badge code={machine.status}/>{operation !== "operationOn" && <Badge code={operation}/>}{machine.attention && <span className="attention-dot" aria-label={t('attention')} title={t('attention')} />}</span><ChevronRight size={15}/>
+  </button>;
+}
+export function TransactionRow({ row }: { row: Transaction }) {
+  const { data, go, lang, t } = useApp();
+  const machine = data.machines.find(item => item.id === row.machineId);
+  return <button className="row transaction-row" onClick={() => go('transaction/' + row.id)}>
+    <IconTile icon={row.payment === 'cash' ? Wallet : CreditCard} color={row.payment === 'cash' ? 'mint' : 'blue'}/>
+    <span className="row-content"><strong>{machine ? <MachineName machine={machine}/> : row.machineId}</strong><small>{displayDay(lang,row.day)} · {row.time} · {t(row.payment)}</small>{row.itemName && <small>{row.itemName}</small>}</span>
+    <span className="row-right amount"><strong>{formatMoney(row.gross,row.currency)}</strong><small>{t('gross')}</small></span><ChevronRight size={15}/>
+  </button>;
+}
+export function TrendChart({ rows, currency, end, start }: { rows: Transaction[]; currency: Currency; end: string; start: string }) {
+  const { lang } = useApp();
+  const days: string[] = [];
+  for (let day = start; day <= end && days.length < 90; day = offsetDay(day, 1)) days.push(day);
+  const chunk = Math.max(1, Math.ceil(days.length / 15));
+  const buckets = days.filter((_, index) => index % chunk === 0).map((day, index) => {
+    const last = days[Math.min(index * chunk + chunk - 1, days.length - 1)];
+    return { key: day, label: displayDay(lang,day), amount: total(rows.filter(row => row.day >= day && row.day <= last)).gross };
+  });
+  if (buckets.length === 1) {
+    buckets.splice(0,1,...Array.from({ length: 12 }, (_, index) => index * 2).map(hour => {
+      const lower = String(hour).padStart(2,'0') + ':00';
+      const upper = String(hour + 2).padStart(2,'0') + ':00';
+      return { key:lower, label:lower + '–' + upper, shortLabel: hour % 6 === 0 ? lower : '',
+        amount:total(rows.filter(row => row.day === start && row.time >= lower && row.time < upper)).gross };
+    }));
+  }
+  return <SalesBarChart buckets={buckets} amount={total(rows).gross} currency={currency} label="gross"/>;
+}
+export function SalesBarChart({ buckets, amount, currency, label }: {
+  buckets: { key: string; label: string; shortLabel?: string; amount: number }[];
+  amount: number; currency: Currency; label: string;
+}) {
+  const { t } = useApp();
+  const [selected, setSelected] = useState<string | null>(null);
+  const max = Math.max(1,...buckets.map(bucket => bucket.amount));
+  const active = buckets.find(bucket => bucket.key === selected);
+  return <div className="card chart">
+    <div className="chart-caption"><span>{t(label)} · {currency}</span><strong aria-live="polite">{active ? active.label + ' · ' + formatMoney(active.amount,currency) : formatMoney(amount,currency)}</strong></div>
+    <div className="chart-area">
+      <div className="chart-axis"><span>{formatMoney(max,currency)}</span><span>{formatMoney(Math.round(max / 2),currency)}</span><span>{formatMoney(0,currency)}</span></div>
+      <div className="bars-grid"><div className="bars">{buckets.map((bucket,index) => <button key={bucket.key} className={selected === bucket.key ? 'active' : ''} onClick={() => setSelected(bucket.key)} aria-pressed={selected === bucket.key} aria-label={bucket.label + ': ' + formatMoney(bucket.amount,currency)} title={bucket.label + ' · ' + formatMoney(bucket.amount,currency)}>
+        <span style={{ height: Math.max(3,bucket.amount / max * 100) + '%' }}/><small>{bucket.shortLabel ?? (index % Math.max(1,Math.ceil(buckets.length / 5)) === 0 ? bucket.label : '')}</small>
+      </button>)}</div></div>
+    </div>
+  </div>;
+}
+export function Timeline({ codes, current }: { codes: string[]; current: string }) {
+  const { t } = useApp();
+  const active = codes.indexOf(current);
+  return <ol className="timeline">{codes.map((code, index) => <li key={code} className={index <= active ? 'done' : ''}><span>{index <= active && <Check size={13}/>}</span><div>{t(code)}</div></li>)}</ol>;
+}

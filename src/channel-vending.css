@@ -1,0 +1,5 @@
+.channel-hardware { display:flex; align-items:center; justify-content:space-between; gap:.4rem .85rem; flex-wrap:wrap; }
+.channel-hardware small,.channel-product small { display:block; }
+.channel-editing { grid-column:1 / -1; }
+.channel-inventory > li { align-content:start; }
+.channel-inventory button { min-width:0; }

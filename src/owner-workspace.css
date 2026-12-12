@@ -1,0 +1,160 @@
+.market-preview {
+  padding-inline: 15px;
+  background: #eaf4f8;
+}
+
+.market-preview label {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 7px;
+}
+
+.market-preview label select {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  text-overflow: ellipsis;
+}
+
+.demo-indicator { flex: none; white-space: nowrap; }
+.app-header { background: #fff; }
+.app-header .head-copy h1 { font-weight: 800; }
+.app-brand {
+  display: grid;
+  place-content: center;
+  grid-auto-flow: column;
+  align-items: baseline;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+  background: #073948;
+  color: #fff;
+  font: 850 1.58rem/1 system-ui, sans-serif;
+  letter-spacing: -.07em;
+}
+.app-brand > span { color: #6de6cf; }
+.screen { gap: 18px; }
+.bottom-nav button.selected:not(.scan-nav) .nav-icon {
+  min-width: 42px;
+  border-radius: 9px;
+  background: #e5f5f7;
+}
+
+.daily-sales {
+  display: grid;
+  gap: 11px;
+  padding: 15px 15px 10px;
+  border-radius: 19px;
+  color: #fff;
+  background: linear-gradient(135deg, #0b3548 0%, #075365 60%, #086f77 100%);
+  box-shadow: 0 10px 23px -16px #052e4c;
+}
+
+.daily-sales-top { display: flex; align-items: start; justify-content: space-between; gap: 6px; }
+.daily-sales-top h2 { font-size: 1rem; font-weight: 780; }
+.daily-sales-top > div > span:not(.currency) { display: flex; align-items: center; gap: 5px; font-size: .73rem; color: #bce2e8; margin-top: 2px; }
+.daily-sales-top .currency { flex-shrink: 0; }
+.daily-sales button:focus-visible { outline-color: #90fff0; }
+
+.daily-sales-amount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  min-width: 0;
+  padding: 4px 0 8px;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+.daily-sales-amount > span { display: grid; min-width: 0; gap: 3px; }
+.daily-sales-amount small { color: #bce2e8; }
+.daily-sales-amount strong {
+  font-family: system-ui, "Noto Sans Khmer", sans-serif;
+  font-size: clamp(1.55rem, 8vw, 2.35rem);
+  line-height: 1.13;
+  letter-spacing: -.052em;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.daily-sales-amount > svg { box-sizing: content-box; padding: 8px; border-radius: 11px; background: #ffffff20; }
+.daily-sales-detail { display: grid; grid-template-columns: 1.18fr 1fr; border-top: 1px solid #ffffff3a; }
+.daily-sales-detail > button {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  padding: 9px 0 4px;
+  text-align: start;
+}
+.daily-sales-detail > button + button { padding-inline-start: 13px; border-inline-start: 1px solid #ffffff3a; }
+.daily-sales-detail button > span { display: flex; align-items: center; gap: 5px; color: #bce2e8; font-size: .72rem; }
+.daily-sales-detail strong { font-size: 1rem; overflow-wrap: anywhere; }
+.owner-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.owner-quick .quick-action { min-height: 75px; }
+
+.fleet-controls .toolbar > select { flex: 1; max-width: 60%; }
+.fleet-controls .filter-bar { flex-wrap: wrap; }
+.fleet-controls .filter-bar button { min-height: 35px; }
+
+.report-controls { gap: 10px; }
+.report-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.report-dates input { min-width: 0; }
+.report-fields { display: grid; gap: 8px; padding-block: 6px; }
+.report-filter-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.report-filter-tags span { color: #126576; background: #e6f5f7; border-radius: 7px; padding: 3px 7px; font-size: .73rem; font-weight: 680; }
+.sales-summary {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  align-items: start;
+  gap: 13px;
+  padding: 16px;
+  background: #e8f6f7;
+  border-color: #cce8ed;
+}
+.sales-summary span { color: #356575; font-size: .76rem; }
+.sales-summary-main, .sales-summary-side, .sales-summary-side > div { display: grid; min-width: 0; gap: 4px; }
+.sales-summary-side { gap: 9px; padding-inline-start: 12px; border-inline-start: 1px solid #bfdee5; }
+.sales-summary-main strong { font-size: clamp(1.23rem, 5vw, 1.64rem); line-height: 1.2; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.sales-summary-side strong { font-size: .93rem; overflow-wrap: anywhere; }
+.sales-summary .sales-comparison { display: flex; align-items: start; gap: 5px; color: #12684d; }
+.sales-summary .sales-comparison.down { color: #a13449; }
+.report-file-actions { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+.report-file-actions button { min-width: 0; min-height: 44px; padding-inline: 7px; text-align: center; }
+.report-tax-link { text-align: start; color: #09688a; padding-inline: 13px; }
+.payment-meter { display: flex; height: 9px; border-radius: 20px; overflow: hidden; background: #0d758d; }
+.payment-meter > span { background: #50af92; }
+.payment-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  padding: 0;
+  min-height: 37px;
+  background: transparent;
+  text-align: start;
+  font-size: .77rem;
+}
+.payment-line small { color: var(--muted); }
+.payment-dot { width: 8px; height: 8px; border-radius: 50%; background: #0d758d; }
+.cash .payment-dot { background: #50af92; }
+.report-breakdown-row > div { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: .8rem; }
+.report-breakdown-row strong { text-align: end; }
+.report-breakdown-row + .report-breakdown-row { margin-top: 3px; }
+
+@media (max-width: 390px) {
+  .demo-indicator { display: none; }
+  .market-preview { padding-inline: 12px; }
+  .market-preview label { margin-inline-end: auto; }
+  .daily-sales { padding-inline: 12px; }
+  .sales-summary { gap: 8px; padding-inline: 12px; }
+  .sales-summary-side { padding-inline-start: 8px; }
+}
