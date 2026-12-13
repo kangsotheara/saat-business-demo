@@ -50,3 +50,7 @@ For a clean walkthrough, [open a temporary English demo](https://kangsotheara.gi
 | `tests/business.test.ts` | Date, ledger, financial reconciliation, scenario, and alert tests |
 
 See [API_INTEGRATION.md](API_INTEGRATION.md) for the proposed backend and Flutter integration mapping. December Pilot A covers read-only revenue, earnings, machine status and details, and transaction reconciliation. The other flows are available for prototype usability evaluation.
+
+### Build receipt
+
+Run `npm ci`, `npm test` and `npm run build` from a clean, committed source checkout. The postbuild step adds `dist/demo-revision.json` with the source commit, package version and SHA-256 of each build file. A dirty checkout or source archive produces a preview with a null source. Do not publish such previews. Publish the complete dist output including the receipt to the static branch only when requested. Preserve the Pages configuration. Record the static commit separately after publishing. This identifies the build for review without changing approved delivery scope.
