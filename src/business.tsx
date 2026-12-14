@@ -1,7 +1,9 @@
 import { MachineLessons } from './lessons-screen';
 import { lazy, useMemo } from 'react';
 import { useScreenState } from './screen-state';
-import { List, Map as MapIcon, SlidersHorizontal } from 'lucide-react';
+import { machineCategory, type MachineCategory } from './fleet';
+import { MachineGroups } from './machine-groups';
+import { Layers, List, Map as MapIcon, SlidersHorizontal } from 'lucide-react';
 import { useApp } from './context';
 import { artByKind, kinds } from './data';
 import { displayDay, displaySync } from './i18n';
@@ -38,7 +40,11 @@ const VendingCoolingSettings = lazy(() => import('./vending-cooling-screen').the
 export function Machines({ initial = '' }: { initial?: string }) {
   const { data, state, t, lang, go, fleet } = useApp();
   const pageSize = 12;
-  const defaults = { query: '', status: 'all', kind: 'all', location: 'all', role: 'all', view: 'list', limit: pageSize };
+  const categories = [...new Set(data.machines.map(machineCategory))];
+  const x = words(lang);
+  const categoryLabel = (category: MachineCategory) =>
+    category === 'wash' ? x('washer') : ['bay', 'vacuum', 'dryer', 'gate', 'pump'].includes(category) ? x(category) : t(category);
+  const defaults = { query: '', status: 'all', kind: 'all', location: 'all', role: 'all', view: !initial && categories.length > 1 ? 'categories' : 'list', limit: pageSize };
   const [filters, setFilters] = useScreenState('fleet', {
     ...defaults, status: ['online','offline','attention'].includes(initial) ? initial : 'all',
     kind: data.machines.some(m=>m.device===initial)?initial:kinds.find(item => item === initial) ?? 'all',
@@ -49,12 +55,12 @@ export function Machines({ initial = '' }: { initial?: string }) {
   const locations = useMemo(() => new Map(data.locations.map(item => [item.id, item])), [data.locations]);
   const totals = { all: 0, online: 0, offline: 0, attention: 0 };
   const filtered = data.machines.filter(machine => {
-    if ((role !== 'all' && machineRole(machine) !== role) || (kind !== 'all' && (machine.device??machine.kind) !== kind) ||
+    if ((role !== 'all' && machineRole(machine) !== role) || (kind !== 'all' && machineCategory(machine) !== kind) ||
       (location !== 'all' && (machine.location ?? '') !== location)) return false;
     if (queryText) {
       const site = machine.location ? locations.get(machine.location) : undefined;
       const name = machineLocationOverride(state, machine);
-      const terms = [machine.name, machine.id, t(machine.kind), name, site?.name ?? t('unassignedLocation'), site?.km, ...(site?.address ?? [])];
+      const terms = [machine.name, machine.id, t(machine.kind), categoryLabel(machineCategory(machine)), name, site?.name ?? t('unassignedLocation'), site?.km, ...(site?.address ?? [])];
       if (!terms.join(' ').toLocaleLowerCase().includes(queryText)) return false;
     }
     totals.all++;
@@ -85,17 +91,16 @@ export function Machines({ initial = '' }: { initial?: string }) {
         <button type="button" className="plain-link" aria-expanded={show} onClick={() => setShow(!show)}><SlidersHorizontal size={16}/>
           {t('filters')}{!!extraFilters && ' (' + extraFilters + ')'}</button>
         <div className="view-switch">
-          {(['list','map'] as const).map(mode => {
-            const Icon = mode === 'list' ? List : MapIcon;
-            return <button key={mode} className={view === mode ? 'selected' : ''} aria-pressed={view === mode} onClick={() => update({ view: mode })}><Icon size={16}/>{t(mode)}</button>;
+          {(['categories','list','map'] as const).map(mode => {
+            const Icon = mode === 'categories' ? Layers : mode === 'list' ? List : MapIcon;
+            return <button key={mode} className={view === mode ? 'selected' : ''} aria-pressed={view === mode} onClick={() => setFilters({ ...filters, view: mode })}><Icon size={16}/>{t(mode)}</button>;
           })}
         </div>
       </div>
       {show && <div className="stack compact fleet-selects">
         <select aria-label={t('typeFilter')} value={kind} onChange={event => update({ kind: event.target.value })}>
           <option value="all">{t('allTypes')}</option>
-          {[...new Set(data.machines.map(m=>m.device??m.kind))]
-            .map(item => <option key={item} value={item}>{['bay','vacuum','dryer','gate','pump'].includes(item)?words(lang)(item):t(item)}</option>)}
+          {categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}
         </select>
         <select aria-label={t('locationFilter')} value={location} onChange={event => update({ location: event.target.value })}>
           <option value="all">{t('allLocations')}</option>
@@ -108,14 +113,15 @@ export function Machines({ initial = '' }: { initial?: string }) {
         </select>
       </div>}
     </div>
-    <div className="section-note result-line"><span role="status">{filtered.length} {t('listResults')}</span>
-      {(extraFilters > 0 || queryText || status !== 'all') && <button className="plain-link" onClick={() => update(defaults)}>{t('clear')}</button>}
+    <div className="section-note result-line"><span role="status">{filtered.length} {t(filtered.length === 1 ? 'singleResult' : 'listResults')}</span>
+      {(extraFilters > 0 || queryText || status !== 'all') && <button className="plain-link" onClick={() => update({ ...defaults, view })}>{t('clear')}</button>}
       <button className="plain-link" onClick={() => go('locations')}>{t('locations')}</button>
     </div>
-    {view === 'map' ? <LocationMap machines={filtered}/> : filtered.length ?
-      <><div className="stack compact">{filtered.slice(0, limit).map(machine => <MachineCard key={machine.id} machine={machine} actionable/>)}</div>
+    {view === 'map' ? <LocationMap machines={filtered}/> :
+      view === 'categories' && filtered.length > 0 ? <MachineGroups machines={filtered} label={categoryLabel} pageSize={pageSize}/> :
+      filtered.length ? <><div className="stack compact">{filtered.slice(0, limit).map(machine => <MachineCard key={machine.id} machine={machine} actionable/>)}</div>
         {limit < filtered.length && <button className="secondary full" onClick={() => update({ limit: limit + pageSize })}>{t('more')}</button>}</> :
-      <Empty action={<button className="secondary" onClick={() => update(defaults)}>{t('clear')}</button>}/>}
+      <Empty action={<button className="secondary" onClick={() => update({ ...defaults, view })}>{t('clear')}</button>}/>}
   </>;
 }
 

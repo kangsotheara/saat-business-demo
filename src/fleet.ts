@@ -57,3 +57,32 @@ export function fleetSummary(machines: Machine[], tickets: Ticket[], vending: Ve
   }
   return { sales, issues, active };
 }
+
+// The current business, location, access rules and owner filters already scope these machines.
+// Keep the incoming order within each group, including the Needs attention priority.
+export function machineCategory(machine: Machine) {
+  return machine.device ?? machine.kind;
+}
+
+export type MachineCategory = ReturnType<typeof machineCategory>;
+
+export function groupMachines(machines: readonly Machine[], issues: Pick<ReadonlyMap<string, unknown>, 'has'>) {
+  const groups = new Map<MachineCategory, {
+    category: MachineCategory;
+    machines: Machine[];
+    online: number;
+    attention: number;
+  }>();
+  for (const machine of machines) {
+    const category = machineCategory(machine);
+    let group = groups.get(category);
+    if (!group) {
+      group = { category, machines: [], online: 0, attention: 0 };
+      groups.set(category, group);
+    }
+    group.machines.push(machine);
+    if (machine.status === 'online') group.online++;
+    if (issues.has(machine.id)) group.attention++;
+  }
+  return Array.from(groups.values());
+}

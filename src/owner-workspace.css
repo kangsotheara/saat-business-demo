@@ -261,3 +261,36 @@ button:active:not(:disabled) { filter: brightness(.95); }
   .report-controls { padding: 12px; }
   .payment-line { gap: 5px; }
 }
+
+/* My machines shares one filtered set across Categories, List and Map. */
+.fleet-controls { container-type: inline-size; }
+.fleet-controls .toolbar { flex-wrap: wrap; gap: 4px; }
+.fleet-controls .view-switch { max-width: 100%; }
+.fleet-controls .view-switch button { justify-content: center; min-height: 40px; padding-inline: 7px; }
+@container (max-width: 352px) {
+  .fleet-controls .view-switch button { padding-inline: 6px; }
+  .fleet-controls .view-switch svg { display: none; }
+}
+@container (max-width: 292px) {
+  .fleet-controls .view-switch { width: 100%; }
+  .fleet-controls .view-switch button { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+}
+.machine-group-title {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px;
+  background: transparent; border: 0; text-align: start; border-radius: 14px; font-size: .96rem;
+}
+.machine-group-title:active { background: #edf7f7; }
+.machine-group-title > svg { color: var(--muted); transition: transform .16s; }
+.machine-group-title[aria-expanded=true] > svg { transform: rotate(180deg); }
+.machine-symbol { width: 42px; height: 42px; flex-shrink: 0; display: grid; place-items: center; border-radius: 13px; color: #006c73; background: #e1f6f4; }
+.symbol-water, .symbol-ice { color: #106cad; background: #e6f4ff; }
+.symbol-coffee, .symbol-noodle { color: #915821; background: #fff1df; }
+.symbol-wash, .symbol-dryer, .symbol-detergent { color: #6350ad; background: #efecff; }
+.symbol-ev, .symbol-pump { color: #237554; background: #e4f6e9; }
+.machine-group-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.machine-count { display: inline-block; vertical-align: middle; padding: 1px 7px; font-size: .75rem; background: #edf3f6; border-radius: 12px; color: #395460; font-variant-numeric: tabular-nums; }
+.machine-group-status { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: .73rem; font-weight: 600; color: #127055; }
+.group-offline { color: #ad3841; }
+.group-attention { color: #96500f; }
+.machine-group-items { border-top: 1px solid var(--line); padding: 8px; background: #f5fafb; border-radius: 0 0 14px 14px; }
+.machine-group-items .machine-card { box-shadow: none; }

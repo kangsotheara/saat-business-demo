@@ -303,6 +303,8 @@ export const regionalWords: Record<string, readonly [string, string]> = {
   noLocationMachines: ['Vị trí này chưa có máy.', 'ບໍ່ມີເຄື່ອງຢູ່ສະຖານທີ່ນີ້.'],
   noUnassignedMachines: ['Mọi máy đều đã có vị trí.', 'ທຸກເຄື່ອງມີສະຖານທີ່ແລ້ວ.'],
   locationFilterEmpty: ['Không có máy phù hợp với bộ lọc.', 'ບໍ່ມີເຄື່ອງຕົງກັບຕົວກອງ.'],
+  categories: ['Danh mục', 'ໝວດໝູ່'],
+  singleResult: ['Máy tìm thấy', 'ເຄື່ອງທີ່ພົບ'],
   listResults: ['Máy tìm thấy', 'ເຄື່ອງທີ່ພົບ'],
   synced: ['Đồng bộ lần cuối', 'ຊິງຄ໌ຫຼ້າສຸດ'],
   unavailable: ['Không khả dụng', 'ບໍ່ພ້ອມໃຊ້'],
