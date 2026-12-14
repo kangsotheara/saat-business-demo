@@ -1,3 +1,4 @@
+import { BusinessPulse, Recommendation } from './owner';
 import { useMemo } from 'react';
 import { ArrowUpRight, ChartNoAxesColumnIncreasing, CreditCard, Truck } from 'lucide-react';
 import { readReportScope, reportPath } from './business-report';
@@ -47,13 +48,13 @@ function WeekChart({ days, selected, choose }: { days: DaySales[]; selected: str
 }
 
 export function Dashboard() {
-  const { data, today, t, state, lang, go, fleet } = useApp();
+  const { data, all, today, t, state, lang, go, fleet } = useApp();
   const { market, currency } = state;
   const [selected, select] = useScreenState('day', '');
   const [expanded, expand] = useScreenState('showWork', false);
   const days = useMemo(() => {
     const from = offsetDay(today, -6);
-    const sales = selectTransactions(ownerTransactions(data.transactions, data.machines), currency, [from, today]);
+    const sales = selectTransactions(ownerTransactions(data.transactions, all.machines), currency, [from, today]);
     return Array.from({ length: 7 }, (_, index) => {
       const day = offsetDay(from, index);
       const rows = sales.filter(row => row.day === day);
@@ -100,6 +101,7 @@ export function Dashboard() {
       </div>
     </section>
 
+    <BusinessPulse day={day}/>
     <Section title={t('overview')} action={<LinkButton label={t('seeAll') + ' (' + number.format(data.machines.length) + ')'} to="machines"/>}>
       <div className="status-grid card">
         <button onClick={() => go('machines/online')}><Wifi size={18}/><strong>{number.format(online)}</strong><span>{t('online')}</span></button>
@@ -115,6 +117,7 @@ export function Dashboard() {
       <Action icon={Headphones} label={t('serviceBusiness')} to="service/new/business"/>
     </section>
 
+    <Recommendation/>
     {work.length > 0 && <Section title={t('openWork') + ' (' + number.format(work.length) + ')'} action={work.length > 2 &&
       <button className="text-button" type="button" aria-expanded={expanded} onClick={() => expand(!expanded)}>{t(expanded ? 'reportShowLess' : 'seeAll')}</button>}>
       <div className="card grouped work-list">

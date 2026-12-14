@@ -1,0 +1,314 @@
+.app-shell .access {
+  flex: 1;
+  overflow: auto;
+  background: white;
+  display: flex;
+  flex-direction: column;
+}
+.access-banner {
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: white;
+  background: linear-gradient(115deg, #064364, #006d8d 62%, #0198a3);
+  padding: calc(env(safe-area-inset-top) + clamp(26px, 4vh, 40px)) 6% calc(32px + clamp(26px, 4vh, 40px));
+}
+.access-banner:before,
+.access-banner:after {
+  content: '';
+  position: absolute;
+  width: 330px;
+  height: 330px;
+  border: 1px solid #b2faff48;
+  box-shadow:
+    0 0 0 25px #7beeff0c,
+    0 0 0 50px #7beeff0c,
+    0 0 0 75px #7beeff0a;
+  right: -130px;
+  top: 64%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.access-banner:after {
+  left: 17%;
+  top: -310px;
+}
+.access-wordmark {
+  display: flex;
+  align-items: center;
+  gap: clamp(9px, 2.7vw, 14px);
+  line-height: 1.05;
+}
+.access-wordmark strong {
+  font-size: clamp(21px, 6vw, 26px);
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+.access-wordmark strong span {
+  display: block;
+  margin-top: 4px;
+  letter-spacing: .01em;
+  font-size: .64em;
+  font-weight: 500;
+}
+.access-wordmark .access-logo {
+  width: clamp(48px, 14vw, 64px);
+  border-radius: 23%;
+  box-shadow: 0 3px 12px #00273f26;
+}
+.access-lang {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff15;
+  border-radius: 24px;
+  border: 1px solid #ffffff66;
+  padding: 9px 11px;
+  font-size: 13px;
+}
+.access-lang select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.access-lang:focus-within {
+  outline: 2px solid white;
+}
+.access form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  position: relative;
+  margin-top: -30px;
+  border-radius: 28px 28px 0 0;
+  background: white;
+  padding: clamp(19px, 3vh, 30px) 6% calc(env(safe-area-inset-bottom) + 18px);
+}
+.access fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.65vh, 17px);
+}
+.access h1 {
+  font-size: 1.65rem;
+  line-height: 1.38;
+  letter-spacing: -0.035em;
+  margin-bottom: 3px;
+}
+.access-field > label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+.access-input {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid #c9dce4;
+  border-radius: 13px;
+  min-height: 49px;
+  padding: 0 14px;
+  color: #577788;
+  position: relative;
+}
+.access-input b {
+  font-size: 15px;
+  padding-right: 12px;
+  border-right: 1px solid #d6e3eb;
+  color: var(--ink);
+}
+.access-flag {
+  font-size: 22px;
+}
+.access-input:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px #008fad12;
+}
+.access-input :is(input, select) {
+  background: transparent;
+  border: 0;
+  outline: none;
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+  padding: 0;
+  height: 46px;
+  appearance: none;
+}
+.access-input select {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  padding-inline: 52px 40px;
+}
+.access-input select + svg {
+  margin-left: auto;
+}
+.access-link {
+  color: #006e8b;
+  font-weight: 650;
+  font-size: 0.85rem;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.access-link:hover {
+  text-decoration: underline;
+}
+.access-link:disabled {
+  color: #657d8b;
+}
+.access-input button,
+.access dialog button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-right: -10px;
+  color: #547181;
+  flex-shrink: 0;
+}
+.access .forgot {
+  align-self: flex-end;
+  margin-top: -7px;
+  padding: 3px 0;
+}
+.access small {
+  margin-top: -8px;
+  color: var(--muted);
+}
+.access-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: #446071;
+  line-height: 1.65;
+}
+.access-consent input {
+  margin: 2px 0 0;
+  flex: none;
+  cursor: pointer;
+}
+.access-consent label {
+  cursor: pointer;
+}
+.access-consent button {
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.access .full {
+  font-size: 15px;
+  min-height: 49px;
+  border-radius: 13px;
+}
+.access .primary {
+  background: #007b97;
+  box-shadow: 0 5px 12px #03576f18;
+}
+.access .secondary {
+  background: white;
+  border-color: #b6d7e1;
+}
+.access-demo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px;
+}
+.access-note {
+  font-size: 0.76rem;
+  line-height: 1.5;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: #567283;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.access-note svg {
+  margin-top: 1px;
+}
+.access dialog {
+  color: var(--ink);
+  width: min(90vw, 390px);
+  border: none;
+  border-radius: 20px;
+  padding: 20px;
+}
+.access dialog::backdrop {
+  background: #002a42a6;
+}
+.access dialog h2 {
+  font-size: 1.12rem;
+}
+.access dialog p {
+  line-height: 1.7;
+  font-size: 0.94rem;
+  margin-top: 10px;
+}
+.access dialog > div,
+.access-code,
+.access-recipient {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.access-code,
+.access-ok,
+.access-fail {
+  background: #e9f8f9;
+  border: 0;
+  padding: 12px 14px;
+  color: #086871;
+  font-size: 0.85rem;
+  border-radius: 12px;
+}
+.access-code b,
+#otp {
+  letter-spacing: 0.2em;
+  font-size: 20px;
+}
+#otp {
+  text-align: center;
+}
+.access-fail {
+  background: #fff0f2;
+  color: var(--red);
+}
+@media (max-height: 740px) {
+  .access-banner {
+    padding-block: 22px 52px;
+  }
+  .access form {
+    padding-top: 16px;
+  }
+  .access fieldset {
+    gap: 9px;
+  }
+  .access-note {
+    padding-top: 9px;
+  }
+}
+@media (max-width: 350px) {
+  .access-lang {
+    padding: 8px;
+    font-size: 12px;
+  }
+}

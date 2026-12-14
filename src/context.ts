@@ -7,10 +7,14 @@ import type { DemoState } from './service';
 
 export interface AppContext {
   state: DemoState;
+  logout: (recover?:boolean)=>void;
   lang: Lang;
   t: (key: string) => string;
   set: (updater: (state: DemoState) => DemoState) => void;
   data: PreviewData;
+  all: PreviewData;
+  area:import('./portfolio').Area;
+  site:string;
   fleet: ReturnType<typeof fleetSummary>;
   sampleOrders: Order[];
   sampleTickets: readonly Ticket[];

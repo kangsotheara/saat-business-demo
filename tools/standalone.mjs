@@ -23,11 +23,11 @@ if (!script || !stylesheet) throw new Error('Build the Vite release first.');
 const inline = (mime, content) => 'data:' + mime + ';base64,' + content.toString('base64');
 
 let css = (await get(stylesheet[1])).toString();
-for (const [file, type] of [['products.jpg','image/jpeg'],['khmer-regular.ttf','font/ttf'],['khmer-bold.ttf','font/ttf']]) {
+for (const [file, type] of [['agents.webp','image/webp'],['products.jpg','image/jpeg'],['khmer-regular.ttf','font/ttf'],['khmer-bold.ttf','font/ttf']]) {
   const name = '/media/' + file;
   css = css.replaceAll(name, inline(type, await get(name)));
 }
-const inlineAssets = {};
+const inlineAssets = { '/media/app-logo.png': inline('image/png', await get('/media/app-logo.png')) };
 for (const file of await readdir(new URL('media/qr/', media))) {
   const url = '/media/qr/' + file;
   inlineAssets[url] = inline('image/png', await get(url));
@@ -39,7 +39,7 @@ for (const file of await readdir(new URL('media/coffee/', media))) {
 const js = (await get(script[1])).toString().replace(/<\/script/gi, '<\\/script');
 const fontLicense = await get('/media/FONT-NOTICE.txt').then(b => b.toString()) + await get('/media/APACHE-2.0.txt').then(b => b.toString());
 const html = entry.replace(/<link rel="manifest"[^>]+>/g, '')
-  .replace('./mark.svg', inline('image/svg+xml', await get('/mark.svg')))
+  .replace('./icon-64.png', inline('image/png', await get('/icon-64.png')))
   .replace('./icon-180.png', inline('image/png', await get('/icon-180.png')))
   .replace(script[0], () => '<script>window.__SAAT_INLINE_ASSETS__=' + JSON.stringify(inlineAssets) + '</script>')
   .replace(stylesheet[0], () => '<style>' + css + '</style>')

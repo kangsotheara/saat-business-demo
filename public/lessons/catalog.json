@@ -1,0 +1,588 @@
+{
+  "groups": {
+    "daily": [
+      "Daily operations",
+      "ការងារប្រចាំថ្ងៃ",
+      "Vận hành hằng ngày",
+      "ການດຳເນີນງານປະຈຳວັນ"
+    ],
+    "care": [
+      "Maintenance & service",
+      "ថែទាំ និងសេវាកម្ម",
+      "Bảo trì và dịch vụ",
+      "ບຳລຸງຮັກສາ ແລະ ບໍລິການ"
+    ],
+    "start": [
+      "Starting a business",
+      "ចាប់ផ្តើមអាជីវកម្ម",
+      "Bắt đầu kinh doanh",
+      "ເລີ່ມຕົ້ນທຸລະກິດ"
+    ],
+    "grow": [
+      "Business performance",
+      "លទ្ធផលអាជីវកម្ម",
+      "Hiệu quả kinh doanh",
+      "ຜົນປະກອບການ"
+    ]
+  },
+  "lessons": [
+    {
+      "id": "filters",
+      "targets": [
+        "water",
+        "ice"
+      ],
+      "group": "care",
+      "art": 8,
+      "title": [
+        "Read a filter schedule",
+        "មើលកាលវិភាគប្តូរតម្រង",
+        "Đọc lịch thay lõi lọc",
+        "ເບິ່ງຕາຕະລາງປ່ຽນໄສ້ຕອງ"
+      ],
+      "seconds": 15,
+      "src": "./lessons/filters.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "Open the filter schedule on the machine page.",
+            "បើកកាលវិភាគតម្រងនៅទំព័រម៉ាស៊ីន។",
+            "Mở lịch thay lõi lọc trên trang máy.",
+            "ເປີດຕາຕະລາງໄສ້ຕອງຢູ່ໜ້າເຄື່ອງ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Each stage has its own replacement date.",
+            "តម្រងនីមួយៗមានកាលបរិច្ឆេទប្តូរផ្ទាល់ខ្លួន។",
+            "Mỗi lõi lọc có ngày thay riêng.",
+            "ໄສ້ຕອງແຕ່ລະຂັ້ນມີວັນປ່ຽນຕ່າງກັນ."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "Start with the earliest due date and arrange service.",
+            "ពិនិត្យថ្ងៃកំណត់ជិតបំផុត ហើយរៀបចំសេវាកម្ម។",
+            "Xem ngày đến hạn sớm nhất để đặt lịch bảo trì.",
+            "ເບິ່ງກຳນົດທີ່ໃກ້ທີ່ສຸດ ແລະ ນັດບໍລິການ."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cups",
+      "targets": [
+        "coffee"
+      ],
+      "group": "daily",
+      "art": 2,
+      "title": [
+        "Plan your cup refill",
+        "រៀបចំការបន្ថែមកែវ",
+        "Lên kế hoạch bổ sung ly",
+        "ວາງແຜນຕື່ມຈອກ"
+      ],
+      "seconds": 15,
+      "src": "./lessons/cups.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "Check the remaining cups in the coffee panel.",
+            "ពិនិត្យកែវដែលនៅសល់ក្នុងផ្ទាំងកាហ្វេ។",
+            "Kiểm tra số ly còn lại trên màn hình máy cà phê.",
+            "ກວດຈຳນວນຈອກທີ່ເຫຼືອໃນໜ້າເຄື່ອງກາເຟ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Estimate daily use from recent drink sales.",
+            "ប៉ាន់ប្រមាណការប្រើកែវប្រចាំថ្ងៃតាមការលក់ថ្មីៗ។",
+            "Dựa vào số đồ uống bán gần đây để ước tính lượng ly dùng mỗi ngày.",
+            "ຄາດຄະເນຈຳນວນຈອກທີ່ໃຊ້ຕໍ່ມື້ຈາກຍອດຂາຍຫຼ້າສຸດ."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "Divide stock by daily use. Refill before those three days run out.",
+            "ចែកចំនួនកែវនឹងការប្រើប្រចាំថ្ងៃ។ បន្ថែមកែវមុនផុតបីថ្ងៃ។",
+            "Chia lượng tồn cho lượng dùng mỗi ngày. Bổ sung trước khi hết ba ngày.",
+            "ເອົາຈຳນວນຈອກຫານໃຫ້ການໃຊ້ຕໍ່ມື້. ຕື່ມກ່ອນຄົບສາມມື້."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charge",
+      "targets": [
+        "ev"
+      ],
+      "group": "daily",
+      "art": 6,
+      "title": [
+        "Read a charging session",
+        "មើលទិន្នន័យពេលសាក",
+        "Theo dõi phiên sạc",
+        "ເບິ່ງການສາກລົດ"
+      ],
+      "seconds": 15,
+      "src": "./lessons/charge.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "Open the station and look for an active session.",
+            "បើកស្ថានីយ ហើយរកការសាកដែលកំពុងដំណើរការ។",
+            "Mở trạm và chọn một phiên đang sạc.",
+            "ເປີດສະຖານີ ແລະ ເລືອກລາຍການທີ່ກຳລັງສາກ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Power in kW shows how fast the vehicle is charging now.",
+            "ថាមពលគិតជា kW បង្ហាញល្បឿនសាកនៅពេលនេះ។",
+            "Công suất kW cho biết tốc độ sạc hiện tại.",
+            "ກຳລັງໄຟ kW ບອກຄວາມໄວໃນການສາກຕອນນີ້."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "Energy in kWh adds up over the session. Look for the final receipt when it ends.",
+            "បរិមាណអគ្គិសនីគិតជា kWh កើនឡើងតាមពេល។ ពិនិត្យបង្កាន់ដៃពេលសាកចប់។",
+            "Điện năng kWh tăng trong suốt phiên sạc. Kiểm tra biên nhận khi kết thúc.",
+            "ພະລັງງານ kWh ສະສົມຕາມເວລາ. ກວດໃບຮັບເງິນເມື່ອສາກສຳເລັດ."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stock",
+      "targets": [
+        "mini",
+        "snack",
+        "condom",
+        "noodle",
+        "detergent"
+      ],
+      "group": "daily",
+      "art": 4,
+      "title": [
+        "Prioritize a refill",
+        "កំណត់មុខទំនិញដែលត្រូវបន្ថែម",
+        "Ưu tiên bổ sung hàng",
+        "ເລືອກສິນຄ້າທີ່ຕ້ອງຕື່ມກ່ອນ"
+      ],
+      "seconds": 15,
+      "src": "./lessons/stock.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "Check each product separately when you visit the machine.",
+            "ពិនិត្យផលិតផលនីមួយៗពេលទៅដល់ម៉ាស៊ីន។",
+            "Kiểm tra riêng từng sản phẩm khi đến máy.",
+            "ກວດສິນຄ້າແຕ່ລະລາຍການເມື່ອໄປເຖິງເຄື່ອງ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Record which item is empty and check its sales history.",
+            "កត់ត្រាមុខទំនិញដែលអស់ ហើយមើលប្រវត្តិលក់។",
+            "Ghi lại mặt hàng đã hết và kiểm tra lịch sử bán.",
+            "ຈົດລາຍການທີ່ໝົດ ແລະ ກວດປະຫວັດການຂາຍ."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "Refill fast sellers first. Check the available stock again before leaving.",
+            "បន្ថែមទំនិញលក់ដាច់មុន។ ពិនិត្យស្តុកឡើងវិញមុនចាកចេញ។",
+            "Ưu tiên hàng bán chạy. Kiểm tra lại lượng tồn trước khi đi.",
+            "ຕື່ມສິນຄ້າຂາຍດີກ່ອນ ແລ້ວກວດອີກຄັ້ງ."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cycles",
+      "targets": [
+        "wash",
+        "dryer"
+      ],
+      "group": "daily",
+      "art": 5,
+      "title": [
+        "Compare wash and dry demand",
+        "ប្រៀបធៀបតម្រូវការបោក និងសម្ងួត",
+        "So sánh nhu cầu giặt và sấy",
+        "ປຽບທຽບການຊັກ ແລະ ອົບ"
+      ],
+      "seconds": 15,
+      "src": "./lessons/cycles.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "Count wash cycles over a full week at one location.",
+            "រាប់ចំនួនដងបោកក្នុងមួយសប្តាហ៍នៅទីតាំងមួយ។",
+            "Đếm số lượt giặt tại một điểm trong cả tuần.",
+            "ນັບຮອບຊັກໃນໜຶ່ງອາທິດຢູ່ຈຸດດຽວ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Count dry cycles for the same dates.",
+            "រាប់ចំនួនដងសម្ងួតក្នុងរយៈពេលដូចគ្នា។",
+            "Đếm số lượt sấy trong cùng kỳ.",
+            "ນັບຮອບອົບໃນຊ່ວງເວລາດຽວກັນ."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "A gap is a clue. Check queues and downtime before adding a machine.",
+            "បើមានភាពខុសគ្នា ពិនិត្យការរង់ចាំ និងពេលម៉ាស៊ីនឈប់ មុនបន្ថែមម៉ាស៊ីន។",
+            "Nếu có chênh lệch, kiểm tra hàng chờ và thời gian máy ngừng trước khi thêm máy.",
+            "ຖ້າຕ່າງກັນ ໃຫ້ກວດຄິວ ແລະ ເວລາຢຸດເຄື່ອງກ່ອນເພີ່ມເຄື່ອງ."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "targets": [
+        "*"
+      ],
+      "group": "daily",
+      "art": 15,
+      "title": [
+        "Check machine status",
+        "ពិនិត្យស្ថានភាពម៉ាស៊ីន",
+        "Kiểm tra trạng thái máy",
+        "ກວດສະຖານະເຄື່ອງ"
+      ],
+      "seconds": 15,
+      "src": "./lessons/status.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "Match the location and machine ID before checking a unit.",
+            "ផ្ទៀងផ្ទាត់ទីតាំង និងលេខសម្គាល់ម៉ាស៊ីនជាមុន។",
+            "Đối chiếu địa điểm và mã máy trước khi kiểm tra.",
+            "ກວດສະຖານທີ່ ແລະ ລະຫັດເຄື່ອງກ່ອນ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Online means connected. Check the operating status separately.",
+            "អនឡាញមានន័យថាបានភ្ជាប់។ ពិនិត្យស្ថានភាពដំណើរការដាច់ដោយឡែក។",
+            "Trực tuyến cho biết máy đã kết nối. Kiểm tra riêng trạng thái hoạt động.",
+            "ອອນລາຍໝາຍເຖິງເຊື່ອມຕໍ່ແລ້ວ. ກວດການເຮັດວຽກແຍກຕ່າງຫາກ."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "Look at the last update time before relying on a reading.",
+            "មើលពេលវេលាធ្វើបច្ចុប្បន្នភាពចុងក្រោយមុនប្រើទិន្នន័យ។",
+            "Xem thời gian cập nhật cuối trước khi dùng số liệu.",
+            "ເບິ່ງເວລາອັບເດດຫຼ້າສຸດກ່ອນນຳໃຊ້ຂໍ້ມູນ."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sales",
+      "targets": [
+        "*"
+      ],
+      "group": "daily",
+      "art": 2,
+      "title": [
+        "Compare daily sales",
+        "ប្រៀបធៀបការលក់ប្រចាំថ្ងៃ",
+        "So sánh lượt bán mỗi ngày",
+        "ປຽບທຽບຍອດຂາຍປະຈຳວັນ"
+      ],
+      "seconds": 15,
+      "src": "./lessons/sales.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "Open daily sales and select the machine you want to check.",
+            "បើកការលក់ប្រចាំថ្ងៃ ហើយជ្រើសរើសម៉ាស៊ីនដែលចង់ពិនិត្យ។",
+            "Mở doanh số theo ngày và chọn máy cần xem.",
+            "ເປີດຍອດຂາຍປະຈຳວັນ ແລະ ເລືອກເຄື່ອງ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Compare the same hours today and yesterday.",
+            "ប្រៀបធៀបម៉ោងដូចគ្នានៅថ្ងៃនេះ និងម្សិលមិញ។",
+            "So sánh cùng khung giờ hôm nay và hôm qua.",
+            "ປຽບທຽບຊ່ວງເວລາດຽວກັນຂອງມື້ນີ້ ແລະ ມື້ວານ."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "Here, ten more sales on a base of forty means a 25% increase.",
+            "នៅទីនេះ លក់បានថែម១០ដងពីមូលដ្ឋាន៤០ដង មានន័យថាកើន២៥%។",
+            "Từ 40 lên 50 lượt bán là tăng 25%.",
+            "ຈາກ 40 ເປັນ 50 ຄັ້ງ ເທົ່າກັບເພີ່ມ 25%."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "help",
+      "targets": [
+        "*"
+      ],
+      "group": "care",
+      "art": 13,
+      "title": [
+        "Request service",
+        "ស្នើសុំសេវាកម្ម",
+        "Yêu cầu dịch vụ",
+        "ຂໍບໍລິການ"
+      ],
+      "seconds": 15,
+      "src": "./lessons/help.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "In Service Center, choose the machine with the matching ID.",
+            "ក្នុងមជ្ឈមណ្ឌលសេវាកម្ម ជ្រើសម៉ាស៊ីនតាមលេខសម្គាល់។",
+            "Trong trung tâm dịch vụ, chọn đúng mã máy.",
+            "ເລືອກລະຫັດເຄື່ອງໃຫ້ຖືກໃນສູນບໍລິການ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Describe what happened and when you first noticed it.",
+            "ពិពណ៌នាបញ្ហា និងពេលដែលអ្នកបានឃើញជាលើកដំបូង។",
+            "Mô tả sự cố và thời điểm phát hiện.",
+            "ອະທິບາຍບັນຫາ ແລະ ເວລາທີ່ພົບ."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "Submit once and track the existing request for updates.",
+            "ផ្ញើសំណើតែម្តង ហើយតាមដានស្ថានភាពក្នុងសំណើនោះ។",
+            "Gửi một lần rồi theo dõi tiến độ trên yêu cầu đó.",
+            "ສົ່ງຄັ້ງດຽວ ແລ້ວຕິດຕາມຄຳຮ້ອງເດີມ."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "site",
+      "targets": [
+        "business"
+      ],
+      "group": "start",
+      "art": 0,
+      "title": [
+        "Scout a water vending site",
+        "ស្វែងរកទីតាំងលក់ទឹក",
+        "Khảo sát điểm bán nước",
+        "ສຳຫຼວດຈຸດຂາຍນ້ຳ"
+      ],
+      "seconds": 15,
+      "src": "./lessons/site.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "Visit the site during the morning rush.",
+            "ទៅមើលទីតាំងនៅពេលព្រឹកមមាញឹក។",
+            "Đến khảo sát địa điểm vào giờ cao điểm buổi sáng.",
+            "ໄປເບິ່ງສະຖານທີ່ໃນຊ່ວງທີ່ຄົນຫຼາຍຕອນເຊົ້າ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Return at midday and check where people already buy water.",
+            "ត្រឡប់ពេលថ្ងៃត្រង់ ហើយពិនិត្យកន្លែងដែលគេទិញទឹក។",
+            "Quay lại buổi trưa để xem mọi người đang mua nước ở đâu.",
+            "ກັບໄປຕອນທ່ຽງ ເບິ່ງວ່າຄົນຊື້ນ້ຳຢູ່ໃສ."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "Check access after dark. Compare your notes before choosing a site.",
+            "ពិនិត្យផ្លូវចូលពេលយប់។ ប្រៀបធៀបកំណត់ត្រាមុនជ្រើសទីតាំង។",
+            "Kiểm tra lối vào buổi tối rồi so sánh ghi chú trước khi chọn.",
+            "ກວດທາງເຂົ້າຕອນຄ່ຳ ແລ້ວປຽບທຽບກ່ອນເລືອກ."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mix",
+      "targets": [
+        "business"
+      ],
+      "group": "start",
+      "art": 5,
+      "title": [
+        "Plan a Wash & Dry shop",
+        "រៀបចំហាងបោក និងសម្ងួត",
+        "Lên kế hoạch tiệm giặt sấy",
+        "ວາງແຜນຮ້ານຊັກ ແລະ ອົບ"
+      ],
+      "seconds": 15,
+      "src": "./lessons/mix.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "Choose Wash & Dry in Plan your setup. Add the washers first.",
+            "ជ្រើសហាងបោក និងសម្ងួតក្នុងផែនការ។ បន្ថែមម៉ាស៊ីនបោកមុន។",
+            "Chọn Giặt sấy trong phần lập kế hoạch. Thêm máy giặt trước.",
+            "ເລືອກຊັກ ແລະ ອົບໃນແຜນ. ເພີ່ມເຄື່ອງຊັກກ່ອນ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Set the dryer quantity separately to suit the space.",
+            "កំណត់ចំនួនម៉ាស៊ីនសម្ងួតឱ្យត្រូវនឹងទំហំហាង។",
+            "Đặt riêng số máy sấy phù hợp với diện tích.",
+            "ຕັ້ງຈຳນວນເຄື່ອງອົບຕາມພື້ນທີ່."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "Add detergent vending and review all six machines in one request.",
+            "បន្ថែមម៉ាស៊ីនលក់សាប៊ូ ហើយពិនិត្យម៉ាស៊ីនទាំងប្រាំមួយក្នុងសំណើតែមួយ។",
+            "Thêm máy bán nước giặt và xem lại cả sáu máy trong một yêu cầu.",
+            "ເພີ່ມເຄື່ອງຂາຍນ້ຳຢາຊັກ ແລ້ວກວດທັງຫົກເຄື່ອງໃນຄຳຮ້ອງດຽວ."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "margin",
+      "targets": [
+        "business"
+      ],
+      "group": "grow",
+      "art": 10,
+      "title": [
+        "Count the cost per cup",
+        "គណនាថ្លៃដើមក្នុងមួយកែវ",
+        "Tính chi phí mỗi ly",
+        "ຄິດຕົ້ນທຶນຕໍ່ຈອກ"
+      ],
+      "seconds": 15,
+      "src": "./lessons/margin.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "Start with the selling price of one drink.",
+            "ចាប់ផ្តើមពីតម្លៃលក់ភេសជ្ជៈមួយកែវ។",
+            "Bắt đầu từ giá bán của một ly.",
+            "ເລີ່ມຈາກລາຄາຂາຍຕໍ່ຈອກ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Subtract the cup, ingredients and other per-drink costs.",
+            "ដកថ្លៃកែវ គ្រឿងផ្សំ និងការចំណាយផ្សេងៗក្នុងមួយកែវ។",
+            "Trừ chi phí ly, nguyên liệu và các chi phí khác cho mỗi ly.",
+            "ຫັກຄ່າຈອກ ສ່ວນປະສົມ ແລະ ລາຍຈ່າຍອື່ນຕໍ່ຈອກ."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "The balance still needs to cover rent, service and other fixed costs.",
+            "ប្រាក់ដែលនៅសល់ត្រូវបង់ថ្លៃជួល សេវាកម្ម និងចំណាយថេរផ្សេងទៀត។",
+            "Phần còn lại còn phải trang trải tiền thuê, bảo trì và chi phí cố định khác.",
+            "ເງິນທີ່ເຫຼືອຍັງຕ້ອງຈ່າຍຄ່າເຊົ່າ ບໍລິການ ແລະ ຕົ້ນທຶນຄົງທີ່ອື່ນ."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "targets": [
+        "business"
+      ],
+      "group": "grow",
+      "art": 6,
+      "title": [
+        "Compare two locations",
+        "ប្រៀបធៀបទីតាំងពីរ",
+        "So sánh hai địa điểm",
+        "ປຽບທຽບສອງສະຖານທີ່"
+      ],
+      "seconds": 15,
+      "src": "./lessons/compare.mp4",
+      "silent": true,
+      "captions": [
+        {
+          "at": 0,
+          "text": [
+            "Site A logged 140 sales over seven operating days.",
+            "ទីតាំង ក លក់បាន១៤០ដងក្នុង៧ថ្ងៃដំណើរការ។",
+            "Điểm A bán 140 lượt trong bảy ngày hoạt động.",
+            "ຈຸດ A ຂາຍ 140 ຄັ້ງໃນເຈັດມື້ທີ່ເປີດ."
+          ]
+        },
+        {
+          "at": 5,
+          "text": [
+            "Site B logged 120 sales but only operated for five days.",
+            "ទីតាំង ខ លក់បាន១២០ដង ប៉ុន្តែដំណើរការតែ៥ថ្ងៃ។",
+            "Điểm B bán 120 lượt trong năm ngày hoạt động.",
+            "ຈຸດ B ຂາຍ 120 ຄັ້ງ ແຕ່ເປີດພຽງຫ້າມື້."
+          ]
+        },
+        {
+          "at": 10,
+          "text": [
+            "Divide by open days. Site B made more sales per active day.",
+            "ចែកនឹងចំនួនថ្ងៃបើក។ ទីតាំង ខ លក់បានច្រើនជាងក្នុងមួយថ្ងៃដំណើរការ។",
+            "Chia cho số ngày mở cửa. Điểm B bán nhiều hơn mỗi ngày hoạt động.",
+            "ຫານໃຫ້ຈຳນວນມື້ເປີດ. ຈຸດ B ຂາຍຫຼາຍກວ່າຕໍ່ມື້."
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -14,15 +14,29 @@ The paths shown below are proposed contracts for the CTO to map to the existing 
 | Orders, service, notifications | Read APIs for catalogs, work orders, and notification events | Future workflows. Design mutation permissions, idempotency, audit events, and access-scoped uploads before enabling writes |
 | Assistant | Scoped report queries through an authenticated backend | Future workflow. Return dated values and references to the underlying machine, alert, or transaction records |
 
+## Personal sales agent contracts
+
+Proposed authenticated calls for production
+
+| Call | Behavior |
+| --- | --- |
+| `GET /v1/me/sales-agent` | Return unassigned, pending or assigned for the authenticated owner and active market. Include approved name, portrait URL, one to three work numbers, address and local channels with display name, handle, phone and verified destination only for the assigned agent. |
+| `POST /v1/me/sales-agent/requests` | Reuse an existing pending or active assignment. The platform selects an eligible agent in that market. Enforce uniqueness by owner and market. |
+| `POST /v1/me/consultations` | Accept an idempotency key, business type, equipment lines and optional site note. Resolve the owner and recipient on the server. Persist the request with its delivery state before confirming it. If unassigned, enqueue an appointment and forward open items atomically when the agent is selected. |
+| `GET /v1/me/consultations` | Return only the owner's items with pending, delivered, reviewed or closed status. Preserve original quantities and notes. |
+| `GET /v1/staff/consultations` and `POST /v1/staff/consultations/{id}/review` | Require authenticated agent access. Check active assignment and market for every read and update. Record who reviewed the request and when. |
+
+Resolve verified social contacts on the server. Use Telegram and Facebook in KH, Zalo in VN and WhatsApp in LA. The sales inbox is independent of those channels. Never send notes to a social account automatically.
+
 ## Flutter handoff
 
 Mirror the typed view-model contracts in Dart, with presentation state in Riverpod and deep-link navigation in GoRouter. Preserve product-specific sensor capabilities, minor-unit money values, stable IDs, and the Phnom Penh business date. Use the Khmer translations as the source for ARB localization and port the UX flows using the same fictional data fixtures before connecting a staging API.
 
 Use one report filter model for the summary, charts, transaction history, and exports. Carry the market, currency, date range, location, machine type, optional machine ID, and selected payment method across navigation. Use current machine assignments for location totals and enforce owner scope in the server-side query. Record machine currency and the menu item sold on each receipt so future price, name, or currency changes preserve the original sale.
 
-## Owner workflows in version 1.2
+## Original machine workflows
 
-Use the [source branch](https://github.com/kangsotheara/saat-business-demo/tree/source) for development. The main branch contains the GitHub Pages build. These walkthroughs start with fictional records and reset when reloaded.
+The following links point to the earlier machine demo for reference. Use this repository’s main branch and [production handoff](PRODUCTION_HANDOFF.md) for SAAT Business Super.
 
 | Market | Language choices | Sales reports | Money and payment behavior |
 | --- | --- | --- | --- |
@@ -59,3 +73,11 @@ For live payments, verify provider events on the server and deduplicate by event
 3. Verify a machine's last report, optional sensors, transaction detail, and timestamp through refresh and direct navigation.
 4. Verify that any cash collected during a machine outage appears only after synchronization.
 5. Keep pilot routes read-only and validate authorization at the API boundary.
+
+
+## Proposed phone authentication contract
+
+- Create an expiring challenge for a normalized phone, country and purpose (registration or recovery). Return a challenge ID, expiry and resend time. Deliver the OTP through the SMS provider only. Limit attempts by challenge, number and client. Use generic recovery responses.
+- Verify the challenge on the server. Issue a short-lived, single-use proof scoped to its phone and purpose. Replacement codes invalidate prior challenges.
+- Exchange registration proof, password and policy acceptance for a unique owner and session. Sign-in requires the selected country, phone, password and current policy acceptance. Persist approved policy versions and acceptance time. Derive account and sales ownership from the session.
+- Exchange recovery proof and a new password once. Revoke other sessions and return to sign-in. End the server session on logout. Keep passwords, proof values and OTPs out of logs, analytics and URLs.

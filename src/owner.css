@@ -1,0 +1,482 @@
+.scope3 {
+  display: grid;
+  gap: 4px;
+  margin: -4px 0 -6px;
+  min-width: 0;
+}
+.scope3 .workspace-line {
+  margin: 0;
+}
+.site3,
+.site3 button,
+.heading3 button,
+.manage3 > button:last-child,
+.row3,
+.line3,
+.summary-foot button,
+.grid3 button,
+.grow3,
+.feature3,
+.tour3,
+.plan3,
+.metrics3,
+.summary3 > div,
+.heading3,
+.manage3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.site3,
+.site3 button,
+.heading3 button,
+.manage3 > button:last-child,
+.row3,
+.summary-foot button,
+.grow3,
+.feature3,
+.tour3,
+.qty3 button {
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.site3 {
+  font-size: 0.84rem;
+  color: #486477;
+  min-width: 0;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 4px;
+}
+.site3 label {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  max-width: 80%;
+  overflow-wrap: anywhere;
+}
+.site3 select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.site3 button,
+.heading3 button {
+  font-size: 0.83rem;
+  font-weight: 700;
+  padding: 3px;
+  color: #006c74;
+  min-height: 32px;
+  flex: none;
+  gap: 3px;
+}
+.site3 button:last-child {
+  justify-content: center;
+  background: #e1f0f0;
+  border-radius: 10px;
+  width: 33px;
+  margin-left: auto;
+}
+.heading3,
+.line3,
+.metrics3,
+.summary3 > div {
+  justify-content: space-between;
+}
+.heading3 {
+  margin-bottom: -9px;
+}
+.heading3 h2,
+.pulse3 h2 {
+  font-size: 1.07rem;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.line3 {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.line3 span {
+  color: #516b7b;
+}
+.line3 b {
+  max-width: 64%;
+  text-align: right;
+}
+.row3 {
+  min-height: 56px;
+  padding: 13px 14px;
+  width: 100%;
+  gap: 11px;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.row3 > i,
+.grid3 i {
+  display: grid;
+  place-items: center;
+  background: #dcf4ee;
+  color: #067775;
+  width: 39px;
+  height: 39px;
+  border-radius: 13px;
+  flex: none;
+}
+.row3 > i svg {
+  width: 21px;
+}
+.row3 .attention3 {
+  color: #a35c17;
+  background: #fff0d9;
+}
+.row3 > span,
+.grid3 span {
+  flex: 1;
+  min-width: 0;
+}
+.row3 small,
+.pnl3 small {
+  display: block;
+  color: #607687;
+  font-size: 0.81rem;
+  font-weight: 450;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.row3 > svg,
+.grid3 button > svg {
+  flex: none;
+  color: #79919e;
+}
+.row3 b {
+  font-size: 0.92rem;
+}
+button.row3.card,
+button.card.grid3 {
+  background: white;
+  border: 1px solid #e1eaee;
+}
+.list3,
+.pnl3 {
+  padding: 0;
+  overflow: hidden;
+}
+.list3 > * + * {
+  border-top: 1px solid #e5edf1;
+}
+.list3 > .row3:nth-child(3n) > i,
+.grid3 .car i {
+  background: #e8efff;
+  color: #365da3;
+}
+.list3 > .row3:nth-child(4n) > i,
+.grid3 .cafe i,
+.grid3 .petrol i {
+  background: #fff0df;
+  color: #a05c20;
+}
+.manage3 .row3 {
+  flex: 1;
+  min-width: 0;
+}
+.manage3 > button:last-child {
+  min-height: 50px;
+  padding: 10px 17px;
+  color: #537487;
+}
+.summary3,
+.plan3 {
+  border-radius: 22px;
+  color: #fff;
+  background:
+    radial-gradient(100% 145% at 100% 0%, #148888 0%, transparent 75%), linear-gradient(125deg, #082a3e, #004d58);
+  padding: 19px;
+  box-shadow: 0 7px 13px #103c4612;
+}
+.summary3 > strong,
+.plan3 strong {
+  display: block;
+  font-size: clamp(1.7rem, 7vw, 2.1rem);
+  letter-spacing: -0.045em;
+  margin: 10px 0 3px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.summary3 small,
+.summary3 > div > span,
+.plan3 small {
+  color: #cfefeb;
+  font-size: 0.87rem;
+}
+.summary-foot {
+  padding-top: 14px;
+  margin-top: 19px;
+  border-top: 1px solid #ffffff2b;
+}
+.summary-foot button {
+  display: flex; align-items: center; justify-content: space-between; min-height: 38px;
+  gap: 6px;
+  padding: 0;
+  color: #d2f1ef;
+  font-size: 0.81rem;
+  flex: 1;
+}
+.summary3 .currency {
+  background: #032c46aa;
+}
+.summary3 .currency button:not(.selected) {
+  color: white;
+}
+.two3 {
+  margin-top: -5px;
+  margin-bottom: -5px;
+}
+.metrics3 {
+  background: #dff3f0;
+  border-radius: 13px;
+  padding: 11px 14px;
+  font-size: 0.88rem;
+  color: #006060;
+}
+.pulse3 {
+  display: grid;
+  gap: 15px;
+}
+.row3 em {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  background: #e5eff3;
+  margin-top: 8px;
+}
+.row3 em i {
+  display: block;
+  height: 100%;
+  background: #149586;
+  border-radius: 4px;
+}
+.feature3,
+.grow3 {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  justify-content: space-between;
+  border-radius: 20px;
+  color: #0c414a;
+  padding: 15px 19px;
+  background: linear-gradient(116deg, #d7f5ed, #edf5f9);
+}
+.grow3 span:first-child,
+.feature3 span:first-child {
+  display: grid;
+  gap: 6px;
+  z-index: 2;
+}
+.grow3 strong,
+.feature3 b {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.grow3 strong {
+  font-size: 1.11rem;
+  letter-spacing: -0.03em;
+}
+.grow3 small,
+.feature3 small {
+  font-size: 0.81rem;
+  color: #276468;
+}
+.grow3 .product-art,
+.feature3 .product-art {
+  height: 93px;
+  width: 93px;
+  margin: -5px 0;
+  flex: none;
+  mix-blend-mode: multiply;
+}
+.feature3 {
+  background:
+    radial-gradient(80% 130% at 86% 33%, #f4ffff 4%, transparent 77%), linear-gradient(118deg, #a8e7d8, #d3edf9);
+  padding: 20px;
+}
+.feature3 strong {
+  font-size: 1.55rem;
+  letter-spacing: -0.04em;
+}
+.feature3 .product-art {
+  height: 136px;
+  width: 136px;
+  margin: -7px -6px -7px -16px;
+}
+.feature3 b {
+  margin-top: 9px;
+  justify-self: start;
+  background: #083c47;
+  color: white;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+}
+.grid3,
+.inputs3 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.grid3 button {
+  min-height: 76px;
+  gap: 8px;
+  padding: 12px 9px;
+  text-align: left;
+  font-size: 0.89rem;
+  letter-spacing: -0.02em;
+  font-weight: 680;
+}
+.grid3 i {
+  width: 34px;
+  height: 36px;
+  border-radius: 11px;
+}
+.grid3 .ice i,
+.grid3 .water i {
+  background: #e6f2ff;
+  color: #2d6a9a;
+}
+.tour3 {
+  justify-content: center;
+  padding: 13px;
+  border-radius: 13px;
+  color: #096571;
+  background: #def2f1;
+  text-decoration: none;
+  font-weight: 650;
+}
+.plan3 {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.plan3 strong {
+  margin: 4px 0;
+}
+.qty3 button {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  background: #e0f2f2;
+  color: #07676d;
+  border-radius: 10px;
+  font-size: 1.15rem;
+}
+.qty3 button:disabled {
+  opacity: 0.5;
+}
+.qty3 b {
+  text-align: center;
+  min-width: 24px;
+}
+.pnl3 input,
+.shop-block select,
+.shop-block input,
+.inputs3 label {
+  width: 100%;
+  min-width: 0;
+}
+.shop-block select,
+.pnl3 input {
+  padding: 10px;
+  border: 1px solid #cfdee6;
+  background: #f8fbfc;
+  border-radius: 10px;
+  color: #153340;
+  font-size: 1rem;
+  min-height: 44px;
+}
+.shop-block input[type='checkbox'] {
+  width: 20px;
+  accent-color: #076e76;
+  min-height: 22px;
+}
+@media (max-width: 390px) {
+  .grid3 button {
+    flex-wrap: wrap;
+  }
+  .grid3 button > svg {
+    display: none;
+  }
+  .grid3 span {
+    min-width: 60%;
+  }
+  .feature3 .product-art {
+    width: 105px;
+    height: 105px;
+  }
+  .row3 {
+    gap: 8px;
+    padding: 12px 10px;
+  }
+  .row3 b {
+    font-size: 0.84rem;
+  }
+  .scope3 .workspace-add {
+    font-size: 0.79rem;
+  }
+}
+
+.units3 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.units3 button {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  color: #124956;
+  background: white;
+  border: 1px solid #deeaed;
+  padding: 12px;
+  border-radius: 14px;
+  font-size: 0.86rem;
+}
+.units3 button span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.79rem;
+}
+.units3 button span:before {
+  content: '';
+  background: #019972;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.units3 button.idle span:before {
+  background: #cc6523;
+}
+.units3 button.running {
+  background: #e8f1ff;
+  color: #255582;
+  border-color: #d7e3fc;
+}
+.units3 button.running span:before {
+  background: #3476c2;
+}
+.scope3 + .summary3 .currency button.selected {
+  background: white;
+  color: #086474;
+}
+.summary3 .currency button {
+  border-radius: 8px;
+}

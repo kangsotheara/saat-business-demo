@@ -1,4 +1,9 @@
+import { BrandLogo } from './brand';
+import { authWords } from './auth-copy';
+import { AgentCard } from './sales-agent-screen';
+import { BusinessVideos } from './lessons-screen';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { StoreAccess } from './business-store';
 import { version } from '../package.json';
 import { Camera, CircleHelp, FileText, Package, Globe2, Info, Landmark, LogOut, Shield, UsersRound } from 'lucide-react';
 import { useApp } from './context';
@@ -13,11 +18,11 @@ import { Bell, Building2, ChevronRight, DataList, Empty, Field, Headphones, Icon
   QrCode, Section, Settings2, Sparkles, Wallet } from './ui';
 
 export function Profile() {
-  const { state, set, t, go } = useApp();
+  const { state, logout, t, go } = useApp();
   const count = Object.values(state.cart).reduce((sum, item) => sum + item, 0);
   const groups = [
     { title: 'payments', color: 'mint', items: [
-      ...(state.market === 'KH' ? [{ code:'wallet', icon:Wallet, path:'wallet' }] : []),
+      ...(markets[state.market].wallet ? [{ code:'wallet', icon:Wallet, path:'wallet' }] : []),
       ...(state.market === 'VN' ? [{ code:'taxReporting', icon:FileText, path:'tax-reporting' }] : []),
       ...(markets[state.market].paymentGateways ? [{ code:'paymentGateway', icon:Landmark, path:'payment-gateway', value: paymentGateways[state.paymentGatewaySettings.defaultGateway] }] : []),
       ...(markets[state.market].wallet ? [{ code:'bank', icon:Landmark, path:'banks' }] : []),
@@ -43,7 +48,7 @@ export function Profile() {
   ];
   return <>
     <div className="card profile-card">
-      <span className="brand-mark">saat<span>.</span></span>
+      <BrandLogo className="brand-mark" />
       <div><h2>{state.businessName}</h2><p>{state.ownerName || t('defaultName')} · {t('owner')}</p>
         <span className="badge online">{t(markets[state.market].name)} · {t('marketPreview')}</span>
       </div>
@@ -51,6 +56,9 @@ export function Profile() {
         <Globe2 size={16}/>{languages[state.lang]}
       </button>
     </div>
+    <AgentCard/>
+    <StoreAccess/>
+    <BusinessVideos/>
     {groups.map(group => <Section key={group.title} title={t(group.title)}>
       <div className="card grouped profile-options">
         {group.items.map(item => <button className="row" key={item.path} onClick={() => go(item.path)}>
@@ -60,7 +68,7 @@ export function Profile() {
       </div>
     </Section>)}
     <div className="toolbar version"><span>{t('version')}</span><b>v{version}</b></div>
-    <button className="secondary danger-button full" onClick={()=>set(old=>({...old,signedOut:true}))}><LogOut size={16}/>{t('logout')}</button>
+    <button className="secondary danger-button full" onClick={()=>logout()}><LogOut size={16}/>{t('logout')}</button>
   </>;
 }
 
@@ -102,18 +110,16 @@ export function Scenarios() {
   return <><Notice tone="info">{t('demoMode')}</Notice><div className="card grouped">{options.map(({value,label})=><label className="row choice" key={value}><span className="row-content"><strong>{t(label)}</strong></span><input type="radio" name="scenario" checked={state.scenario===value} onChange={()=>set(old=>({...old,scenario:value}))}/></label>)}</div></>;
 }
 export function Security() {
-  const { t, toast } = useApp();
-  const [pass,setPass] = useState('');
-  const [complete,setComplete] = useState(false);
-  return <><Notice tone="info">{t('securityNote')}</Notice><form className="card pad stack" onSubmit={event=>{event.preventDefault();if(pass.length>=8){setPass('');setComplete(true);toast(t('saved'));}}}>
-    <Field label={t('changePassword')}><input type="password" autoComplete="new-password" value={pass} onChange={event=>{setPass(event.target.value);setComplete(false);}} minLength={8} required/></Field>
-    <p className="section-note">{complete?t('saved'):t('passwordRule')}</p><button className="primary">{t('save')}</button>
-  </form></>;
+  const { lang, logout, t } = useApp();
+  const w=authWords(lang);
+  return <div className="card pad stack"><p>{w('warning')}</p>
+    <button className="primary" onClick={()=>logout(true)}>{t('logout')} · {w('reset')}</button></div>;
 }
 export function Help({ type }: { type:'help'|'terms'|'announcement' }) {
   const { state, t } = useApp();
   const wallet = markets[state.market].wallet;
-  if (type==='terms') return <div className="card pad"><p>{t('privacy')}</p><p>{t(wallet ? 'demoFinance' : 'directPayments')}</p><p>{t('orderSimulation')}</p></div>;
+  const w=authWords(state.lang);
+  if (type==='terms') return <div className="card pad stack"><h2>{w('terms')}</h2><p>{w('termsText')}</p><h2>{w('privacy')}</h2><p>{w('privacyText')}</p><p>{t(wallet ? 'demoFinance' : 'directPayments')}</p><p>{t('orderSimulation')}</p></div>;
   if (type==='announcement') return <div className="card pad"><h2>{t('newsAlert')}</h2><p>{t('announcementBody')}</p><LinkButton to="home" label={t('dashboard')}/></div>;
   return <div className="card pad faq">{[['offlineAlert','offlineNotice'],wallet ? ['available','cashWallet'] : ['digital','directPayments'],['scanTitle','scanText'],['orderDetails','orderSimulation']].map(([label,text])=><details key={label}><summary>{t(label)}</summary><p>{t(text)}</p></details>)}</div>;
 }
@@ -122,8 +128,9 @@ type Detector = { detect: (source: ImageBitmap | HTMLVideoElement) => Promise<{r
 type DetectorConstructor = new (config:{formats:string[]}) => Detector;
 const codeFrom = (code:string) => code.trim().toUpperCase().split(/[/:#?=\s]+/).at(-1) ?? '';
 
+import { ScanEntry,openEquipment } from './owner';
 export function Scan() {
-  const { data, t, go } = useApp();
+  const { data, t, go,state,area } = useApp();
   const [code,setCode] = useState('');
   const [message,setMessage] = useState('');
   const [camera,setCamera] = useState(false);
@@ -136,7 +143,8 @@ export function Scan() {
   const openCode = (raw:string) => {
     const value = codeFrom(raw);
     const found = data.machines.find(machine=>machine.id.toUpperCase()===value);
-    if(found) {setCamera(false);go('machine/'+found.id);return true;}
+    if(found){setCamera(false);openEquipment(state,found,go);return true;}
+    if(/^DEMO-(WATER|WASH|DRYER|COFFEE|EV|ICE|DETERGENT|SNACK)$/.test(value)){setCamera(false);go('store/link/'+value+'/'+area);return true;}
     setMessage(t('notFound'));return false;
   };
   useEffect(()=>{
@@ -169,6 +177,7 @@ export function Scan() {
     } catch {setMessage(t('noQr'));}
   }
   return <>
+    <ScanEntry/>
     <div className="scan-panel"><div className="scan-target">{camera?<video ref={video} playsInline muted/>:<QrCode size={76}/>}</div><h2>{t('scanTitle')}</h2><p>{t('scanText')}</p></div>
     <div className="split-actions">
       <button className="secondary" onClick={()=>{setMessage('');setCamera(!camera);}}><Camera size={19}/>{t(camera?'cameraStop':'scanCamera')}</button>

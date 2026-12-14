@@ -4,6 +4,8 @@ import { useApp } from './context';
 import { canManageMachine } from './machine-access';
 import { translate } from './i18n';
 import type { Machine } from './models';
+import { register, transfer, businessFor } from './portfolio';
+import {minuteLabel} from './data';
 import { demoService } from './service';
 import { Empty, Field, LocationName, MachineCard, MachineName, MapPin, Section } from './ui';
 
@@ -45,9 +47,9 @@ function NewLocationForm({ onCreate, onCancel }: { onCreate: (id: string) => voi
 }
 
 function MachineAssignment({ locationId }: { locationId: string }) {
-  const { data, set, t, toast } = useApp();
+  const { data, set, t, toast,today,operationTime } = useApp();
   const [machineId, setMachineId] = useState('');
-  const candidates = data.machines.filter(machine => machine.location === null && canManageMachine(machine));
+  const candidates = data.machines.filter(machine => machine.location === null && !machine.delegatedRole);
   const selected = candidates.find(machine => machine.id === machineId);
   if (candidates.length === 0) {
     return data.machines.length > 0 ? <p className="section-note">{t('noUnassignedMachines')}</p> : null;
@@ -56,10 +58,7 @@ function MachineAssignment({ locationId }: { locationId: string }) {
   function assign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected) return;
-    set(old => old.machineLocations[selected.id] != null ? old : {
-      ...old,
-      machineLocations: { ...old.machineLocations, [selected.id]: locationId },
-    });
+    set(old=>transfer(old,selected,businessFor(register(old),selected),locationId,today+'T'+minuteLabel(operationTime.minute)));
     setMachineId('');
     toast(t('machineLocationSaved'));
   }
@@ -81,7 +80,7 @@ function MachineAssignment({ locationId }: { locationId: string }) {
 
 export function LocationMap({ machines }: { machines?: Machine[] }) {
   const { fleet } = useApp();
-  const { data, lang, set, t, toast } = useApp();
+  const { data, lang, set, t, toast,today,operationTime } = useApp();
   const [selection, setSelection] = useState<string | null>();
   const [creating, setCreating] = useState(false);
   const visible = machines ?? data.machines;
@@ -93,9 +92,9 @@ export function LocationMap({ machines }: { machines?: Machine[] }) {
   const address = location && translate(lang, location.address);
 
   function remove(machine: Machine) {
-    if (!canManageMachine(machine)) return;
+    if (machine.delegatedRole) return;
     setSelection(locationId);
-    set(old => ({ ...old, machineLocations: { ...old.machineLocations, [machine.id]: null } }));
+    set(old=>transfer(old,machine,businessFor(register(old),machine),null,today+'T'+minuteLabel(operationTime.minute)));
     toast(t('machineLocationSaved'));
   }
 
@@ -138,7 +137,7 @@ export function LocationMap({ machines }: { machines?: Machine[] }) {
       {location && <MachineAssignment key={location.id} locationId={location.id}/>}
       {local.length ? <div className="stack compact">{local.map(machine => <div className="card location-machine" key={machine.id}>
         <MachineCard machine={machine}/>
-        {location && canManageMachine(machine) && <button type="button" className="text-button location-remove" aria-label={`${t('removeFromLocation')} · ${machine.id}`} onClick={() => remove(machine)}>
+        {location && !machine.delegatedRole && <button type="button" className="text-button location-remove" aria-label={`${t('removeFromLocation')} · ${machine.id}`} onClick={() => remove(machine)}>
           {t('removeFromLocation')}
         </button>}
       </div>)}</div> : <Empty message={t(assignments.length ? 'locationFilterEmpty' : location ? 'noLocationMachines' : data.machines.length ? 'noUnassignedMachines' : 'emptyText')}/>}

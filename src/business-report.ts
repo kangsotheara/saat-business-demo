@@ -78,8 +78,8 @@ export function matchesReportScope(machine: Machine, scope: ReportScope) {
 
 export function reportRows(transactions: readonly Transaction[], machines: readonly Machine[], scope: ReportScope,
   dates: ReportDates, payment: ReportPayment = 'all') {
-  const ids = new Set(machines.filter(machine => matchesReportScope(machine, scope)).map(machine => machine.id));
-  return transactions.filter(row => ids.has(row.machineId) && row.currency === scope.currency &&
+  const ids = new Map(machines.filter(machine => matchesReportScope(machine, {...scope,location:'all'})).map(machine => [machine.id,machine.location]));
+  return transactions.filter(row => ids.has(row.machineId) && (scope.location==='all'||((row.site===undefined?ids.get(row.machineId):row.site)??'')===scope.location) && row.currency === scope.currency &&
     row.day >= dates[0] && row.day <= dates[1] && (payment === 'all' || row.payment === payment));
 }
 
@@ -109,7 +109,7 @@ export function summarizeReport(transactions: readonly Transaction[], machines: 
   for (const row of rows) {
     const machine = byId.get(row.machineId);
     if (!machine) continue;
-    const location = machine.location ?? '';
+    const location = (row.site===undefined?machine.location:row.site) ?? '';
     byPayment[row.payment].count++;
     byPayment[row.payment].owner += row.owner;
     if (machine.kind === 'coffee' && row.itemName) {

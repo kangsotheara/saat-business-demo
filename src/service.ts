@@ -1,3 +1,7 @@
+import type {Account} from './auth.ts';
+import {requestAgent, finishAppointment, appointmentDelay, type Appointment} from './sales-agent.ts';
+import {launch, locationRecord,templates,type Template,edit} from './portfolio.ts';
+import { configure, isBusiness, isUnit, preferences, type Unit, type BusinessState } from './workspaces.ts';
 import { canManageMachine, type MachineTeamsByMarket } from './machine-access.ts';
 import { businessDay, createDemo } from './data.ts';
 import type { Alert, Bank, BusinessLocation, Currency, DeliveryAddress, IceSettingsByMachine, Lang, Machine, Market, Order, RevenueRecipient, Scenario, Ticket, WaterSettingsByMachine, Withdrawal } from './models.ts';
@@ -30,7 +34,10 @@ interface MarketActivity {
   support: string[];
 }
 
-export interface DemoState extends MarketActivity {
+export interface DemoState extends MarketActivity, BusinessState {
+  salesOwnerId: string;
+  salesAppointments?: Appointment[];
+  firstWater?:Market;
   market: Market;
   marketActivity: Partial<Record<Market, MarketActivity>>;
   machineTeamsByMarket: MachineTeamsByMarket;
@@ -63,7 +70,7 @@ function startingActivity(market: Market): MarketActivity {
 }
 
 export const defaultState: DemoState = {
-  ...startingActivity('KH'), market: 'KH', marketActivity: {}, machineTeamsByMarket: {}, vendingByMarket: {}, scenario: 'normal', waterSettingsByMarket: {}, iceSettingsByMarket: {},
+  salesOwnerId: crypto.randomUUID(), ...startingActivity('KH'), market: 'KH', marketActivity: {}, machineTeamsByMarket: {}, vendingByMarket: {}, scenario: 'normal', waterSettingsByMarket: {}, iceSettingsByMarket: {},
   operationSchedulesByMarket: {}, machineOperationsByMarket: {}, meterReadingsByMarket: {},
   evPricesByMarket: {}, revenueRecipientsByMachine: {}, splitNotices: {},
   developerPreviews: {},
@@ -71,7 +78,8 @@ export const defaultState: DemoState = {
   ownerName: '', ownerPhone: '', businessName: 'SAAT Business', signedOut: false,
   preferences: { noticeMachine:true, noticePayment:true, noticeOrder:true },
 };
-const key = 'saat-owner-demo-v1';
+const key = 'saat-business-super-v2';
+const workspaceKey = (account?:Account)=>account ? key+':owner:'+account.id : key;
 
 export function previewAccount(state: DemoState) {
   return { id: 'account', ownerName: state.ownerName, businessName: state.businessName, preferences: state.preferences, support: state.support,
@@ -207,17 +215,86 @@ export function trialState(query: string): DemoState | undefined {
   if (options.get('trial') !== '1') return;
   const market = options.get('market');
   const preview = isMarket(market) ? switchMarket(defaultState, market) : defaultState;
-  return { ...preview, lang: languageForMarket(preview.market, options.get('lang')) };
+  const id = options.get('try') ?? '';
+  let active=preview;
+  if(id==='agent') active=finishAppointment(requestAgent(preview,0),appointmentDelay);
+  if(id==='first')active=edit({...preview,firstWater:preview.market},r=>{r.units.home={name:'',template:'water',sites:['tk']}});
+  const batch=id==='tour'?['wash','ev','car']:[id];
+  for(const item of batch){
+    if(templates.includes(item as Template)){
+      const unit=item==='wash'||item==='ev'?item:`unit-${item}` as const;
+      const site=locationRecord('sample-'+item,({wash:'Riverside',ev:'Central Station',car:'Lakeview'} as Record<string,string>)[item]??'Branch 01');
+      const shared=id==='tour'&&item==='car'?active.customLocations.find(l=>l.id==='sample-ev'):undefined;
+      active=launch(active,unit,item as Template,'',shared??site,true,!shared,businessDay(new Date()));
+      if(id==='tour'&&item==='wash'){
+        active=edit(active,r=>{
+          r.units.wash!.sites.push('tk');
+          r.filters.wash='';
+          for(const entry of r.added.filter(item=>item.id==='SWASH-102'||item.id==='SWASH-104'))entry.site='tk'
+        })
+      }
+      if(id!=='tour')active=configure(active,unit,'primary');
+    }else if(isBusiness(item)){
+      active=configure(active,item,'activate');
+      if(id!=='tour')active=configure(active,item,'primary');
+    }
+  }
+  return { ...active, lang: languageForMarket(preview.market, options.get('lang')) };
 }
 
 export const temporaryDemo = typeof window !== 'undefined' ? trialState(window.location.search) : undefined;
 
+// Upgrade only the parsed demo snapshot. Retain machine identity and move timestamps
+// across markets. A retired building is no longer a selectable machine location.
+function restoreEquipment(state: DemoState) {
+  const retiredSite = (id?: string | null) => id?.startsWith('building-');
+  for (const market of ['KH','VN','LA'] as const) {
+    const activity = market === state.market ? state : state.marketActivity[market];
+    if (activity) {
+      activity.customLocations = (activity.customLocations ?? []).filter(l => !retiredSite(l.id));
+      for (const [id, site] of Object.entries(activity.machineLocations ?? {}))
+        if (retiredSite(site)) activity.machineLocations[id] = null;
+    }
+    const r = state.registers?.[market];
+    if (!r) continue;
+    let recovered = false;
+    const recover = (unit: Unit): Unit => {
+      if (String(unit) !== 'property') return unit;
+      recovered = true;
+      return 'home';
+    };
+    for (const id of Object.keys(r.assigned)) r.assigned[id] = recover(r.assigned[id]);
+    for (const p of [...r.added, ...Object.values(r.moves).flat(), ...r.expenses]) {
+      p.unit = recover(p.unit);
+      if (retiredSite(p.site)) p.site = null;
+    }
+    for (const [unit, info] of Object.entries(r.units)) {
+      if (isUnit(unit) && info) info.sites = info.sites.filter(id => !retiredSite(id));
+      else Reflect.deleteProperty(r.units,unit);
+    }
+    for (const [area, site] of Object.entries(r.filters))
+      if (area === 'property' || retiredSite(site)) Reflect.deleteProperty(r.filters,area);
+    if (recovered) {
+      const prefs = preferences(state,market);
+      if (!prefs.enabled.includes('home')) prefs.enabled.push('home');
+      state.workspaces = {...state.workspaces,[market]:prefs};
+    }
+  }
+  return state;
+}
+
+// Browser-local demo only. Production reads must apply server-side identity,
+// market and machine permissions before returning any account data.
 export const demoService = {
-  read(): DemoState {
+  read(account?:Account): DemoState {
     if (temporaryDemo) return temporaryDemo;
+    const fresh:DemoState=account ? {
+      ...switchMarket(defaultState,account.market),ownerPhone:account.phone,ownerName:account.phone,
+      salesOwnerId:account.id,scenario:'empty',lang:'en'
+    } : { ...defaultState, lang:'en' };
     try {
-      const saved = localStorage.getItem(key);
-      if (!saved) return defaultState;
+      const saved = localStorage.getItem(workspaceKey(account));
+      if (!saved) return fresh;
       const { waterSettings: legacy, waterMarket: legacyMarket, ...stored } = JSON.parse(saved) as Partial<DemoState> & { waterSettings?: WaterSettingsByMachine; waterMarket?: Market };
       const byMarket = stored.waterSettingsByMarket ?? {};
       if (legacy && !byMarket.KH) {
@@ -230,7 +307,7 @@ export const demoService = {
       }
       const market = isMarket(stored.market) ? stored.market : 'KH';
       const state: DemoState = {
-        ...defaultState, ...stored, waterSettingsByMarket: byMarket,
+        ...fresh, ...stored, salesOwnerId:account?.id ?? stored.salesOwnerId ?? fresh.salesOwnerId, signedOut:false, waterSettingsByMarket: byMarket,
         deliveryAddresses: stored.deliveryAddresses ?? [],
         machineTeamsByMarket: stored.machineTeamsByMarket ?? {},
         operationSchedulesByMarket: stored.operationSchedulesByMarket ?? {},
@@ -251,15 +328,25 @@ export const demoService = {
           overrides: stored.paymentGatewaySettings?.overrides ?? {},
         },
       };
-      return !isMarket(stored.market) && isMarket(legacyMarket) ? switchMarket(state, legacyMarket) : state;
+      let migrated=restoreEquipment(state);
+      if(!stored.registers)for(const market of ['KH','VN','LA'] as const){
+        const enabled=state.workspaces?.[market]?.enabled;
+        if(!enabled)continue;
+        const assigned:Record<string,'wash'|'ev'>={};
+        if(enabled.includes('wash'))assigned['WS-PH004']='wash';
+        if(enabled.includes('ev'))assigned['EV-AE003']='ev';
+        const temp=edit({...migrated,market},r=>{r.assigned=assigned});
+        migrated={...migrated,registers:temp.registers};
+      }
+      return !isMarket(stored.market) && isMarket(legacyMarket) ? switchMarket(migrated, legacyMarket) : migrated;
     } catch {
-      return defaultState;
+      return fresh;
     }
   },
-  persist(state: DemoState): boolean {
+  persist(state: DemoState, account?:Account): boolean {
     if (temporaryDemo) return true;
     try {
-      localStorage.setItem(key, JSON.stringify(state));
+      localStorage.setItem(workspaceKey(account), JSON.stringify(state));
       return true;
     } catch {
       return false;

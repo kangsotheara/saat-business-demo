@@ -1,3 +1,4 @@
+import { MachineLessons } from './lessons-screen';
 import { lazy, useMemo } from 'react';
 import { useScreenState } from './screen-state';
 import { List, Map as MapIcon, SlidersHorizontal } from 'lucide-react';
@@ -40,7 +41,7 @@ export function Machines({ initial = '' }: { initial?: string }) {
   const defaults = { query: '', status: 'all', kind: 'all', location: 'all', role: 'all', view: 'list', limit: pageSize };
   const [filters, setFilters] = useScreenState('fleet', {
     ...defaults, status: ['online','offline','attention'].includes(initial) ? initial : 'all',
-    kind: kinds.find(item => item === initial) ?? 'all',
+    kind: data.machines.some(m=>m.device===initial)?initial:kinds.find(item => item === initial) ?? 'all',
   });
   const { query, status, kind, location, role, view, limit } = filters;
   const update = (change: Partial<typeof filters>) => setFilters({ ...filters, limit: pageSize, ...change });
@@ -48,7 +49,7 @@ export function Machines({ initial = '' }: { initial?: string }) {
   const locations = useMemo(() => new Map(data.locations.map(item => [item.id, item])), [data.locations]);
   const totals = { all: 0, online: 0, offline: 0, attention: 0 };
   const filtered = data.machines.filter(machine => {
-    if ((role !== 'all' && machineRole(machine) !== role) || (kind !== 'all' && machine.kind !== kind) ||
+    if ((role !== 'all' && machineRole(machine) !== role) || (kind !== 'all' && (machine.device??machine.kind) !== kind) ||
       (location !== 'all' && (machine.location ?? '') !== location)) return false;
     if (queryText) {
       const site = machine.location ? locations.get(machine.location) : undefined;
@@ -93,8 +94,8 @@ export function Machines({ initial = '' }: { initial?: string }) {
       {show && <div className="stack compact fleet-selects">
         <select aria-label={t('typeFilter')} value={kind} onChange={event => update({ kind: event.target.value })}>
           <option value="all">{t('allTypes')}</option>
-          {kinds.filter(item => item === kind || data.machines.some(machine => machine.kind === item))
-            .map(item => <option key={item} value={item}>{t(item)}</option>)}
+          {[...new Set(data.machines.map(m=>m.device??m.kind))]
+            .map(item => <option key={item} value={item}>{['bay','vacuum','dryer','gate','pump'].includes(item)?words(lang)(item):t(item)}</option>)}
         </select>
         <select aria-label={t('locationFilter')} value={location} onChange={event => update({ location: event.target.value })}>
           <option value="all">{t('allLocations')}</option>
@@ -118,6 +119,8 @@ export function Machines({ initial = '' }: { initial?: string }) {
   </>;
 }
 
+import {words} from './owner-copy';
+import {PlacementButton} from './owner';
 export function MachineDetail({ id }: { id: string }) {
   const { data, t } = useApp();
   const machine = data.machines.find(item => item.id === id);
@@ -125,6 +128,8 @@ export function MachineDetail({ id }: { id: string }) {
   const role = machineRole(machine);
   return <>
     {role !== 'owner' && <Notice tone="info"><strong>{t(role)}</strong><p>{t(role === 'manager' ? 'machineManagerAccess' : 'machineViewerAccess')}</p></Notice>}
+    {role==='owner'&&<PlacementButton machine={machine}/>}
+    <MachineLessons target={machine.device ?? machine.kind}/>
     <MachineDetailContent machine={machine}/>
   </>;
 }

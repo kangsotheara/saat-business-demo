@@ -34,6 +34,7 @@ export interface WaterProfile {
 export type MachineDelegatedRole = 'manager' | 'viewer';
 
 export interface Machine {
+  device?:import('./portfolio.ts').Device;
   id: string;
   name: string;
   kind: Kind;
@@ -67,6 +68,8 @@ export interface BusinessLocation {
 }
 
 export interface Transaction {
+  unit?:import('./workspaces.ts').Unit;
+  site?:string|null;
   id: string;
   machineId: string;
   day: string;

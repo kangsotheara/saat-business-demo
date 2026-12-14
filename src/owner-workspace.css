@@ -28,12 +28,7 @@
 }
 .market-switch select { position: absolute; inset: 0; width: 100%; min-width: 0; opacity: 0; cursor: pointer; }
 .market-switch:focus-within span { outline: 2px solid #007da5; }
-.app-brand {
-  display: grid; place-content: center; grid-auto-flow: column; align-items: baseline;
-  width: 41px; height: 41px; flex: none; border-radius: 14px;
-  background: #073949; color: #fff; font: 850 1.58rem/1 system-ui; letter-spacing: -.07em;
-}
-.app-brand > span { color: #6de6cf; }
+.app-brand { width: 46px; }
 .screen { gap: 17px; padding-bottom: 32px; }
 .screen > * { flex-shrink: 0; min-width: 0; }
 .screen-scroll { scrollbar-width: none; }
@@ -169,7 +164,7 @@ button:active:not(:disabled) { filter: brightness(.95); }
 @media(max-width: 365px) {
   .app-header { padding-inline: 10px 6px; gap: 2px; }
   .app-header .head-copy h1 { font-size: .94rem; }
-  .app-brand { width: 34px; height: 35px; border-radius: 11px; }
+  .app-brand { width: 37px; }
   .machine-row > .product-art { width: 40px; }
   .machine-card .machine-row { gap: 6px; padding-inline: 8px; }
   .owner-quick .quick-action { font-size: .69rem; }

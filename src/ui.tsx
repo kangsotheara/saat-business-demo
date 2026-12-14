@@ -71,7 +71,7 @@ export function MachineLocation({ machine }: { machine: Machine }) {
 export function MachineName({ machine }: { machine: Machine }) {
   const { lang, t, state } = useApp();
   const name = previewPatch(state.developerPreviews, state.market, 'machines', machine.id)?.name;
-  return <>{lang === 'en' || typeof name === 'string' || (machine.kind === 'noodle' && machine.name !== 'SAAT Noodle Locker') ? machine.name : 'SAAT ' + t(machine.kind)}</>;
+  return <>{machine.device || lang === 'en' || typeof name === 'string' || (machine.kind === 'noodle' && machine.name !== 'SAAT Noodle Locker') ? machine.name : 'SAAT ' + t(machine.kind)}</>;
 }
 export function Empty({ message, action }: { message?: string; action?: ReactNode }) {
   const { t } = useApp();

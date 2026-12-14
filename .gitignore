@@ -3,3 +3,6 @@ dist/
 .sites-runtime/
 .sites-checkout/
 .DS_Store
+
+worker-build/
+__pycache__/

@@ -1,0 +1,262 @@
+.agent-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.agent-link,
+.agent-recipient,
+.agent-banner,
+.agent-contact {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+}
+.agent-link {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(110deg, #e6f7f5, #fff);
+  border-color: #c6e6e4;
+}
+.agent-link > span:nth-child(2),
+.agent-contact > div,
+.agent-banner > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.agent-link > svg,
+.agent-recipient > svg {
+  color: #05736f;
+}
+.agent-link small,
+.agent-contact small,
+.agent-banner small {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: #4b6777;
+  line-height: 1.5;
+}
+.agent-link strong,
+.agent-recipient strong {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: #123b4b;
+}
+.agent-portrait {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #006f72, #075679);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: white;
+  font-size: 1.05rem;
+  font-weight: 750;
+  flex-shrink: 0;
+}
+.agent-recipient {
+  background: #e9f7f5;
+  border: 0;
+  border-radius: 14px;
+  padding: 12px;
+  color: #165b5e;
+  font-weight: 550;
+  font-size: 0.89rem;
+  line-height: 1.45;
+}
+button.agent-recipient {
+  width: 100%;
+}
+.agent-recipient .agent-portrait {
+  width: 38px;
+  height: 38px;
+  font-size: 0.9rem;
+}
+.agent-banner {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  flex-wrap: wrap;
+  border-radius: 21px;
+  background: linear-gradient(125deg, #06385b, #00696a 85%);
+  color: white;
+  padding: 22px 20px;
+}
+.agent-banner::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: -72px;
+  top: -112px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  border: 1px solid #fff2;
+  box-shadow:
+    0 0 0 26px #fff1,
+    0 0 0 52px #fff1;
+}
+.agent-banner .agent-portrait {
+  width: 62px;
+  height: 62px;
+  background: #d6faf0;
+  color: #08585f;
+  font-size: 1.35rem;
+  border: 3px solid #fff8;
+}
+.agent-banner small {
+  color: #b5f2ed;
+}
+.agent-banner h2 {
+  line-height: 1.28;
+  font-size: 1.31rem;
+  margin-top: 3px;
+  letter-spacing: -0.025em;
+}
+.agent-banner p {
+  flex-basis: 100%;
+  font-size: 1rem;
+  color: #efffff;
+  border-top: 1px solid #fff3;
+  padding-top: 13px;
+}
+.agent-page > .primary,
+.agent-page > .secondary {
+  min-height: 50px;
+  font-size: 1rem;
+  border-radius: 14px;
+}
+.agent-page > .primary {
+  background: #026d78;
+  border-color: #026d78;
+}
+.agent-page > h2 {
+  font-size: 1.05rem;
+  margin: 4px 0 -5px;
+}
+.agent-contacts {
+  padding: 0 14px;
+}
+.agent-contact {
+  padding: 13px 0;
+  gap: 11px;
+}
+.agent-contact + .agent-contact {
+  border-top: 1px solid var(--line);
+}
+.agent-contact > div span {
+  font-weight: 600;
+  font-size: 1rem;
+  user-select: text;
+}
+.agent-contact i,
+.agent-contact button {
+  display: grid;
+  place-items: center;
+}
+.agent-contact i {
+  flex-shrink: 0;
+  width: 39px;
+  height: 39px;
+  border-radius: 13px;
+  background: #e4f4f4;
+  color: #03686e;
+  font-style: normal;
+  font-weight: 800;
+}
+.agent-contact [data-channel='address'] {
+  background: #f0edff;
+  color: #554fae;
+}
+.agent-contact [data-channel='Telegram'] {
+  background: #188fce;
+  color: white;
+}
+.agent-contact [data-channel='Facebook'] {
+  font: 800 1.9rem Arial;
+  background: #1762ed;
+  color: white;
+}
+.agent-contact [data-channel='Zalo'] {
+  color: #1265cc;
+  background: #e6f2ff;
+  font-size: 0.92rem;
+  letter-spacing: -0.06em;
+}
+.agent-contact [data-channel='WhatsApp'] {
+  background: #12845f;
+  color: white;
+}
+.agent-contact button {
+  width: 44px;
+  height: 44px;
+  margin-right: -7px;
+  border: 0;
+  color: #356176;
+  background: none;
+  border-radius: 12px;
+}
+.agent-contact button:hover,
+.agent-link:hover {
+  background: #e6f5f6;
+}
+.agent-demo {
+  font-size: 0.875rem;
+  color: #526d7e;
+  text-align: center;
+  padding-inline: 10px;
+}
+.agent-inbox {
+  border: none;
+  background: transparent;
+  color: #126277;
+  font-size: 0.9rem;
+  min-height: 44px;
+  font-weight: 650;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+html:is([lang='km'], [lang='lo']) .agent-page h2 {
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+.agent-portrait:has(.agent-photo) {
+  overflow: hidden;
+}
+.agent-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-image: url('/media/agents.webp');
+  background-size: 300% 200%;
+  display: block;
+}
+.agent-banner .agent-portrait:has(.agent-photo) {
+  width: 82px;
+  height: 82px;
+}
+.agent-contact .agent-number {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.agent-contact .agent-social {
+  display: block;
+  width: fit-content;
+  color: #00677a;
+  text-decoration: underline;
+  text-decoration-color: #92bdc3;
+  text-underline-offset: 3px;
+  padding-block: 3px;
+}
+.agent-contact {
+  padding-block: 10px;
+}

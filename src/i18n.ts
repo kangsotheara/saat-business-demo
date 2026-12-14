@@ -1,4 +1,5 @@
 import type { Lang, LocalizedText } from './models.ts';
+import { salesCopy } from './sales-copy.ts';
 import { regionalWords } from './i18n-regional.ts';
 
 import { vietnamTaxCopy } from './vietnam-tax-copy.ts';
@@ -585,12 +586,13 @@ const words: Record<string, [string, string]> = {
 const languageIndex = { en: 0, km: 1, vi: 2, lo: 3 } as const;
 const languageLocale = { en: 'en-GB', km: 'km-KH', vi: 'vi-VN', lo: 'lo-LA' } as const;
 export const tr = (lang: Lang, key: string) => {
+  if (Object.hasOwn(salesCopy, key)) return salesCopy[key as keyof typeof salesCopy][languageIndex[lang]];
   if (Object.hasOwn(taxCopy, key)) return taxCopy[key][lang === 'vi' ? 1 : 0];
   if (lang === 'vi' || lang === 'lo') return regionalWords[key]?.[lang === 'vi' ? 0 : 1] ?? words[key]?.[0] ?? key;
   return words[key]?.[languageIndex[lang]] ?? key;
 };
 export const translate = (lang: Lang, text: LocalizedText) => text[languageIndex[lang]] ?? text[0];
-export const translationKeys = [...new Set([...Object.keys(words), ...Object.keys(regionalWords), ...Object.keys(taxCopy)])].sort();
+export const translationKeys = [...new Set([...Object.keys(words), ...Object.keys(salesCopy), ...Object.keys(regionalWords), ...Object.keys(taxCopy)])].sort();
 export const locale = (lang: Lang) => languageLocale[lang];
 // Embedded browser builds can silently substitute English for km-KH or lo-LA.
 const monthNames = {
