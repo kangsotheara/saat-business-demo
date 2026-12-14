@@ -35,7 +35,7 @@ Demo codes are non-payable, expire after five minutes and contain no bank detail
 
 Open the root in a new tab. Select Cambodia, Vietnam or Laos, then English or the local language. Choose Create account and use a fictional local phone number and a unique test password of at least eight characters. Read the two preview notices and tick the checkbox. Tap the displayed demo code to fill it and verify. New owners start with an empty fleet. Try demo opens the existing sample fleet separately.
 
-Log out from Profile to test sign-in or Forgot password. Recovery uses a fresh six-digit code before a new password can be set. No SMS is sent. A code lasts three minutes, allows five attempts and can be replaced after 30 seconds. Anyone with access to the same browser can reset these sample accounts. Use fictional data only. Account data stays in this browser. Clearing site data removes it. Isolated trials always use disposable records.
+Registration and recovery show six separate digit boxes. Type the code, paste it, or tap the demo code to fill all six. Log out from Profile to test sign-in or Forgot password. Recovery uses a fresh six-digit code before a new password can be set. No SMS is sent. A code lasts three minutes, allows five attempts and can be replaced after 30 seconds. Anyone with access to the same browser can reset these sample accounts. Use fictional data only. Account data stays in this browser. Clearing site data removes it. Isolated trials always use disposable records.
 
 ### Personal sales support
 

@@ -8,6 +8,10 @@ type Action = 'create' | 'recover';
 export const termsVersion = 'demo-3.9';
 export const resendDelay = 30_000;
 export const otpLifetime = 180_000;
+export const otpLength = 6;
+export function otpDigits(input: string) {
+  return input.replace(/[^0-9]/g, '').slice(0, otpLength);
+}
 export function phoneFor(market: Market, raw: string) {
   const prefix = countryCodes[market];
   let n = raw.replace(/[\s().-]/g, '');
@@ -53,7 +57,7 @@ type Challenge = {
 };
 function code(previous?: string) {
   let result: string;
-  do result = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+  do result = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10 ** otpLength).padStart(otpLength, '0');
   while (result === previous);
   return result;
 }

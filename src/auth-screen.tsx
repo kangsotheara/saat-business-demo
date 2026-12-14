@@ -1,3 +1,4 @@
+import { OtpInput } from './otp-input';
 import { BrandLogo } from './brand';
 import { useState, useRef, useEffect, type FormEvent } from 'react';
 import {
@@ -12,7 +13,7 @@ import {
   Play,
   ShieldCheck,
 } from 'lucide-react';
-import { DemoAuth, countryCodes, resendDelay, otpLifetime, type Account } from './auth';
+import { DemoAuth, countryCodes, resendDelay, otpLifetime, otpLength, type Account } from './auth';
 import { authWords } from './auth-copy';
 import { languageForMarket, languages, languagesForMarket, markets } from './markets';
 import { tr } from './i18n';
@@ -99,7 +100,7 @@ export function AuthScreen({
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || (verifying && (otp.length !== otpLength || expired || error === 'locked'))) return;
     setError('');
     setSuccess(false);
     setBusy(true);
@@ -291,17 +292,16 @@ export function AuthScreen({
                   </div>
                   <div className="access-field">
                     <label htmlFor="otp">{w('code')}</label>
-                    <div className="access-input">
-                      <input
-                        id="otp"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        maxLength={6}
-                        required
-                        value={otp}
-                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                      />
-                    </div>
+                    <OtpInput
+                      key={preview.created}
+                      value={otp}
+                      onChange={(digits) => {
+                        setOtp(digits);
+                        if (error === 'badCode') setError('');
+                      }}
+                      invalid={error === 'badCode'}
+                      disabled={expired || error === 'locked'}
+                    />
                   </div>
                   <button
                     type="button"
@@ -322,14 +322,14 @@ export function AuthScreen({
                 </>
               )}
               {(error || (verifying && expired)) && (
-                <p className="access-fail" role="alert">
+                <p id="auth-error" className="access-fail" role="alert">
                   {w(error || 'expired')}
                 </p>
               )}
               <button
                 className="primary full"
                 type="submit"
-                disabled={busy || (verifying && (expired || error === 'locked'))}
+                disabled={busy || (verifying && (otp.length !== otpLength || expired || error === 'locked'))}
               >
                 {w(creating || step === 'recover' ? 'send' : step)}
                 <ArrowRight size={18} />

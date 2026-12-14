@@ -24,6 +24,8 @@ Replace the sample QR payload, confirmation button and test fee controls with se
 
 ## Phone and agent acceptance checks
 
+For registration and password recovery, show six equal boxes in one row with one digit per box. In Flutter use one numeric input with one-time-code autofill. Preserve leading zeros, support full-code paste and individual corrections, and enable verification only when all six digits are present. Clear the boxes on resend. Reuse the same component in both flows.
+
 Use the root for authentication. Trial URLs bypass sign-in and only show disposable samples. Verify that a sign-out returns to the form, a registered owner cannot see another test owner’s fleet or agent, and Try demo keeps its saved fleet. Require explicit acceptance on sign-in and creation. Reject mismatched passwords, wrong markets, duplicate registrations, stale or reused codes and recovery without verification. Changing a contact phone must leave the login identity unchanged.
 
 Replace the entire local adapter in `src/auth.ts` and the tab session in `src/main.tsx` before production. Display approved, localized, versioned policies. Record both versions and the consent timestamp on the server. Use server sessions, real SMS verification, server-enforced attempt limits and recovery revocation. Remove code previews, guest access, trial bypasses and developer controls from live deployments. The generated portraits and all demo contact details must be replaced by approved directory records.

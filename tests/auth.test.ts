@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DemoAuth, phoneFor, otpLifetime, resendDelay, termsVersion } from '../src/auth.ts';
+import { DemoAuth, phoneFor, otpDigits, otpLifetime, resendDelay, termsVersion } from '../src/auth.ts';
 import { demoService } from '../src/service.ts';
 import { contactUrl, personalAgent } from '../src/sales-agent.ts';
 import { trialState } from '../src/service.ts';
+
+test('OTP input keeps six numeric digits, including leading zeros and formatted paste', () => {
+  assert.equal(otpDigits('01 23-45'), '012345');
+  assert.equal(otpDigits('000007'), '000007');
+  assert.equal(otpDigits('a1b!2'), '12');
+  assert.equal(otpDigits('abcdef'), '');
+  assert.equal(otpDigits('12345678'), '123456');
+});
 
 function setup() {
   const records = new Map<string, string>();
@@ -35,6 +43,7 @@ test('Consent, password, OTP and a unique phone are all required before account 
   await assert.rejects(auth.begin('create', 'KH', phone, 'abc', true), /weak/);
   const challenge = await auth.begin('create', 'KH', phone, pass, true);
   assert.equal(records.size, 0);
+  assert.throws(() => auth.verify(challenge.code.slice(0, 5)), /badCode/);
   assert.match(challenge.code, /^\d{6}$/);
   assert.throws(() => auth.verify('no'), /badCode/);
   assert.throws(() => auth.resend(challenge.created + 1), /wait/);
@@ -71,6 +80,7 @@ test('Recovery requires its own verified one-use challenge and preserves the own
   const user = auth.verify((await auth.begin('create', 'KH', phone, pass, true)).code)!;
   const changed = 'a-new-demo-password';
   const recovery = await auth.begin('recover', 'KH', phone);
+  assert.match(recovery.code, /^[0-9]{6}$/);
   await assert.rejects(auth.setPassword(changed), /expired/);
   assert.throws(() => auth.verify('oops'), /badCode/);
   assert.equal(auth.verify(recovery.code), undefined);
