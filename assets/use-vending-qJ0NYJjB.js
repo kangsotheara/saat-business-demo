@@ -1,1 +1,0 @@
-import{Wt as e,xn as t}from"./index-CLlJRzmc.js";function n(){let{state:n,set:r}=t(),i=n.market;return{activity:n.vendingByMarket[i]??e,update:t=>r(n=>{if(i!==n.market)return n;let r=n.vendingByMarket[i]??e,a=t(r);return a===r?n:{...n,vendingByMarket:{...n.vendingByMarket,[i]:a}}})}}export{n as t};
