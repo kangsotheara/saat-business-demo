@@ -61,7 +61,7 @@ To publish lessons, edit `public/lessons/catalog.json` and redeploy. Duplicate a
 
 - Open the root to use a device-local account. Open `?trial=1&market=KH&lang=en&try=first#/home` for a temporary first-time water owner, or `?trial=1&market=KH&lang=en&try=tour#/overview` for four businesses. Refresh a temporary tab to reset its activity.
 - In All businesses, choose Central Station to see EV charging and Car wash at one location. Open Wash & Dry with All locations to see equipment across Riverside and TK Avenue. Home, My machines and Reports use the same business and location. Switch currency separately in Cambodia.
-- In My machines, choose Add equipment. Choose a new demo unit or move existing equipment. Scan QR also accepts `DEMO-WATER`, `DEMO-WASH` and `DEMO-EV`. Review the destination before confirming. Recorded sales through the current minute remain at their original business and location. New demo machines start with zero receipts.
+- Open Scan QR to scan with the camera or choose one QR image. A device label starts registration or opens a registered machine. Review the business and location before activation. Moving an existing machine remains available from its settings. Confirm account connections and sample payments separately. Unknown codes stay inside the scanner.
 - Open Business Store → Plan your setup (`#/store/plan`). Choose a business by icon. Add machines and quantities, then use Request consultation to review the list and enter a fictional location. My requests keeps the equipment and note separately in the current market. Try More machines for a mixed site. Packages and the calculator are optional. All prices, space estimates, operating costs and demand assumptions are illustrative. The calculator uses 30 days and simple payback on positive monthly surplus. A request saves the equipment mix locally. Creating a business starts empty or with a fixed example fleet independent of the estimate.
 - Use the selector to rename, choose a primary business or deactivate a secondary business. Deactivation preserves data. Choose a new or existing location when creating a branch.
 - Reports → Monthly performance shows recorded gross sales less entered expenses. Open a location before entering a branch cost. General expenses appear at the all-locations level. Sales drill-downs cover machines. Sales payouts, prepaid fees and bank controls are account-wide.
@@ -126,3 +126,14 @@ See [API_INTEGRATION.md](API_INTEGRATION.md) for the proposed backend and Flutte
 ### Build receipt
 
 Run `npm ci`, `npm test` and `npm run build` from a clean, committed source checkout. The postbuild step adds `dist/demo-revision.json` with the source commit, package version and SHA-256 of each build file. A dirty checkout or source archive produces a preview with a null source. Do not publish such previews. Publish the complete dist output including the receipt to the static branch only when requested. Preserve the Pages configuration. Record the static commit separately after publishing. This identifies the build for review without changing approved delivery scope.
+
+### Test universal Scan QR
+
+Select **Try demo → Scan QR** or open a temporary session in [Cambodia](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=KH&lang=en#/scan), [Vietnam](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=VN&lang=en#/scan) or [Laos](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=LA&lang=en#/scan). Point the camera at one of the [sample QR images](tests/qr) on another screen, or save one and choose **Upload QR image**. Both methods use the same resolver.
+
+* **01 Activate** asks for a business and location. Review and confirm, then scan again to open the machine.
+* **02 Connect** identifies the device and account before confirmation.
+* **03 KHQR**, **04 VietQR** and **05 LaoQR** open a payment review in the matching country. These are simulated SAAT references. No funds move.
+* **06 Machine** and **07 Store** open existing destinations after review. **08 Unsupported** should allow another scan without opening a link.
+
+Check that a canceled action changes nothing and a second scan cannot repeat a confirmed payment or connection. Denying camera access must leave image upload available. See the [integration notes](API_INTEGRATION.md#universal-scan-qr) for the native Flutter implementation.

@@ -1,3 +1,4 @@
+import {Scan} from './scan';
 import PrepaidScreen from './prepaid-screen';
 import { BrandLogo } from './brand';
 import {AuthScreen, type Entry} from './auth-screen';
@@ -26,11 +27,11 @@ import { Notifications } from './operations';
 import { ServiceCenter, ServiceRequest, ServiceStaff, TicketDetail } from './service-screen';
 import { mergeOrders } from './supply-orders';
 import { mergeServiceTickets } from './service-workflow';
-import { Assistant, BusinessInfo, Help, Language, Preferences, Profile, Scan, Scenarios, Security } from './account';
+import { Assistant, BusinessInfo, Help, Language, Preferences, Profile, Scenarios, Security } from './account';
 import { Bell, Building2, Check, CircleAlert, Empty, House, IconTile, UserRound, Wallet } from './ui';
 import './styles.css';
 import './owner-workspace.css';
-import { WorkspaceBar, Combined, Profit, FleetEntry } from './owner';
+import { WorkspaceBar, Combined, Profit } from './owner';
 import { register, expandFleet, markedSales, narrow, unitSites, type Area } from './portfolio';
 import './owner.css';
 import { BusinessStore, storeTitle } from './business-store';
@@ -331,8 +332,8 @@ function App({entry,logout}:{entry:Entry & {restored?:boolean};logout:(recover?:
   };
   return <Context.Provider value={{state,lang:state.lang,t,set,data,area,all:allData,site,fleet,sampleOrders:base.orders,sampleTickets:base.tickets,today,operationTime,toast,go,logout}}>
     <div className={'app-stage' + (developerOpen ? ' with-developer' : '')}>
-    <div className="app-shell">
-        <header className={'app-header '+(top?'home-header':'')}>
+    <div className={'app-shell'+(screenAddress==='scan'&&!blocked?' uq-shell':'')}>
+        {(screenAddress!=='scan'||blocked)&&<header className={'app-header '+(top?'home-header':'')}>
           {top ? <><BrandLogo className="app-brand" /><div className="head-copy"><h1>{state.businessName}</h1><span>{state.ownerName||t('defaultName')} · {t(temporaryDemo ? 'trialMode' : 'demo')}</span></div></> :
             <>{current.back&&<button className="icon-button back-button" onClick={back} aria-label={t('back')}><ArrowLeft size={22}/></button>}<div className="head-copy"><h1>{title}</h1></div></>}
           {store && section!=='manage' && <button className="icon-button store-manage" aria-label={l('manage')} onClick={()=>go('store/manage')}><Building2 size={18}/></button>}
@@ -360,18 +361,17 @@ function App({entry,logout}:{entry:Entry & {restored?:boolean};logout:(recover?:
             aria-expanded={developerOpen} aria-controls="developer-preview" onClick={() => setDeveloperOpen(open => !open)}>
             <SlidersHorizontal size={19}/>
           </button>
-        </header>
-        {temporaryDemo && new URLSearchParams(location.search).has('try') && <div className="trial-ribbon"><span>{t('trialMode')}</span><button onClick={()=>{ window.location.replace(location.pathname+'#/store'); }}>{l('exit')}</button></div>}
+        </header>}
+        {screenAddress!=='scan' && temporaryDemo && new URLSearchParams(location.search).has('try') && <div className="trial-ribbon"><span>{t('trialMode')}</span><button onClick={()=>{ window.location.replace(location.pathname+'#/store'); }}>{l('exit')}</button></div>}
         <main ref={scroll} className="screen-scroll">
           <div key={state.market + '/' + site + '/' + (screenAddress === 'analytics' ? workspace : fullPath)} className="screen">
             {(top || ['machines','analytics'].includes(screenAddress.split('/')[0])) && <WorkspaceBar/>}
             {screenAddress==='analytics'&&<Profit/>}
-            {screenAddress==='machines'&&<FleetEntry/>}
             {blocked?<div className="blank card error-card"><IconTile icon={CircleAlert} color="amber"/><h2>{t('errorTitle')}</h2><p>{t('errorText')}</p><button className="primary" onClick={()=>set(old=>({...old,scenario:'normal'}))}>{t('retry')}</button></div>:
               <Suspense fallback={<div className="skeleton" aria-busy="true" aria-label={t('loading')}><span/><span/><span/></div>}>{current.content}</Suspense>}
           </div>
         </main>
-        {store ? null : <nav className="bottom-nav"  aria-label={t('dashboard')}>
+        {store || (screenAddress==='scan'&&!blocked) ? null : <nav className="bottom-nav"  aria-label={t('dashboard')}>
           {nav.map(item=>{
             const {path:destination,label,icon:Icon} = item;
             const selected=family(screenPath, market)===destination;

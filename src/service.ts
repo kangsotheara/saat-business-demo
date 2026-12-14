@@ -35,6 +35,7 @@ interface MarketActivity {
 }
 
 export interface DemoState extends MarketActivity, BusinessState {
+  scanRecords?: import('./universal-qr.ts').ScanRecord[];
   prepaidByMarket?: Partial<Record<Market, import('./prepaid.ts').Prepaid>>;
   salesOwnerId: string;
   salesAppointments?: Appointment[];

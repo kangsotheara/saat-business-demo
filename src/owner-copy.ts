@@ -33,7 +33,7 @@ const text: Record<string, string> = {
   history:
     'Past sales stay with the original business and location.|ការលក់ចាស់រក្សាទុកនៅទីតាំង និងអាជីវកម្មដើម។|Doanh số cũ vẫn thuộc mô hình và địa điểm cũ.|ຍອດຂາຍເກົ່າຢູ່ກັບທຸລະກິດ ແລະ ສະຖານທີ່ເດີມ.',
   move: 'Move machine|ផ្លាស់ម៉ាស៊ីន|Chuyển máy|ຍ້າຍເຄື່ອງ',
-  link: 'Add equipment|បន្ថែមឧបករណ៍|Thêm thiết bị|ເພີ່ມອຸປະກອນ',
+  link: 'Activate device|បើកដំណើរការឧបករណ៍|Kích hoạt thiết bị|ເປີດໃຊ້ອຸປະກອນ',
   branch: 'Add location|បន្ថែមទីតាំង|Thêm địa điểm|ເພີ່ມສະຖານທີ່',
   existing: 'Existing machine|ម៉ាស៊ីនមានស្រាប់|Máy hiện có|ເຄື່ອງທີ່ມີ',
   mock: 'New demo machine|ម៉ាស៊ីនសាកល្បងថ្មី|Máy mẫu mới|ເຄື່ອງຕົວຢ່າງໃໝ່',

@@ -1,3 +1,4 @@
+import { activationDevice } from './universal-qr';
 import { sendConsultation } from './sales-agent';
 import { Recipient } from './sales-agent-screen';
 import { MachineLessons } from './lessons-screen';
@@ -42,7 +43,7 @@ import {
   Store,
   SquareParking,
   WashingMachine,
-  ScanLine,
+
   Layers,
   ArrowRightLeft,
   Gauge,
@@ -59,7 +60,6 @@ import {
   addBranch,
   businessFor,
   connect,
-  devices,
   edit,
   forecast,
   kindFor,
@@ -178,30 +178,6 @@ export function WorkspaceBar() {
         )}
       </div>
     </div>
-  );
-}
-export function FleetEntry() {
-  const { x, go, area } = useOwner();
-  return (
-    <button className="secondary" onClick={() => go('store/link/new/' + area)}>
-      <Plus size={17} />
-      {x('link')}
-    </button>
-  );
-}
-export function ScanEntry() {
-  const { x, go, area } = useOwner();
-  return (
-    <button className="card row3" onClick={() => go('store/link/new/' + area)}>
-      <i>
-        <ScanLine />
-      </i>
-      <span>
-        <b>{x('link')}</b>
-        <small>DEMO-WATER · DEMO-WASH · DEMO-EV</small>
-      </span>
-      <ChevronRight size={18} />
-    </button>
   );
 }
 export function openEquipment(state: DemoState, m: Machine, go: (p: string) => void) {
@@ -335,9 +311,6 @@ export function Settings({ id }: { id: Unit }) {
           <button className="secondary" onClick={() => go('store/branch/' + id)}>
             {x('branch')}
           </button>
-          <button className="secondary" onClick={() => go('store/link/new/' + id)}>
-            {x('link')}
-          </button>
           {primary === id ? (
             <small>
               {l('primary')} · {l('primaryHelp')}
@@ -413,7 +386,7 @@ export function BusinessPulse({ day }: { day: string }) {
     (row) => row.currency === state.currency && row.day === day,
   );
   const template = templateFor(r, area);
-  if (!data.machines.length && !rows.length) return <FleetEntry />;
+  if (!data.machines.length && !rows.length) return null;
   if (area === 'home') return null;
   const types = new Map(all.machines.map((m) => [m.id, m.device ?? m.kind]));
   const key = template ? kits[template][0] : undefined;
@@ -423,10 +396,6 @@ export function BusinessPulse({ day }: { day: string }) {
     <section className="pulse3">
       <div className="heading3">
         <h2>{x('mix')}</h2>
-        <button onClick={() => go('store/link/new/' + area)}>
-          <Plus size={15} />
-          {l('equipment')}
-        </button>
       </div>
       {key && (
         <div className="metrics3">
@@ -764,11 +733,9 @@ export function Setup({ mode, initial, scope }: { mode: string; initial: string;
     creating = mode === 'create',
     branch = mode === 'branch';
   const origin = all.machines.find((m) => m.id === initial && !m.delegatedRole);
-  const qr = initial.startsWith('DEMO-') ? initial.slice(5).toLowerCase() : '';
-  const [machineId, pick] = useState(origin?.id ?? '');
-  const machine = all.machines.find((m) => !m.delegatedRole && m.id === machineId);
-  const [device, deviceTo] = useState<Device>(devices.find((d) => d === qr) ?? 'water');
-  const [code] = useState(() => (qr ? initial : 'DEMO-' + crypto.randomUUID().slice(0, 6).toUpperCase()));
+  const machine=origin;
+  const device=activationDevice(initial);
+  const code=initial;
   const initialUnit =
     enabled.find((b) => b === (branch ? initial : scope)) ?? (origin ? businessFor(r, origin) : primary);
   const [choice, choose] = useState<string>(creating ? 'new' : initialUnit);
@@ -815,6 +782,8 @@ export function Setup({ mode, initial, scope }: { mode: string; initial: string;
     (newUnit && !name.trim()) ||
     (linking && !machine && all.machines.some((m) => m.id === code)) ||
     (!!machine && businessFor(r, machine) === id && machine.location === site.id);
+  if(linking && !machine && (!device||all.machines.some(m=>m.id===initial)))
+    return <button className="primary" onClick={()=>go('/scan',{replace:true})}>{t('scan')}</button>;
   function finish() {
     if (invalid || !site) return;
     if (!review) {
@@ -828,13 +797,13 @@ export function Setup({ mode, initial, scope }: { mode: string; initial: string;
       if (linking)
         next = machine
           ? transfer(next, machine, id, site.id, today + 'T' + minuteLabel(operationTime.minute))
-          : connect(next, device, code, id, site.id, today);
+          : connect(next, device!, code, id, site.id, today);
       return next;
     });
     go('/' + pathFor(id, linking ? 'machine/' + (machine?.id ?? code) : 'home'), { replace: true });
     toast(t('saved'));
   }
-  const asset = machine?.name ?? label(device);
+  const asset = machine?.name ?? (device ? label(device) : '');
   return (
     <form
       className="stack"
@@ -862,37 +831,7 @@ export function Setup({ mode, initial, scope }: { mode: string; initial: string;
           {linking && (
             <div className="card shop-block">
               <h2>{machine ? x('move') : x('link')}</h2>
-              {origin || qr ? (
-                <Line name={asset} value={machine?.id ?? code} />
-              ) : (
-                <>
-                  <Field label={l('equipment')}>
-                    <select value={machineId} onChange={(e) => pick(e.target.value)}>
-                      <option value="">{x('mock')}</option>
-                      <optgroup label={x('existing')}>
-                        {all.machines
-                          .filter((m) => !m.delegatedRole)
-                          .map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.name} · {m.id} · {title(businessFor(r, m))}
-                            </option>
-                          ))}
-                      </optgroup>
-                    </select>
-                  </Field>
-                  {!machine && (
-                    <Field label={code}>
-                      <select value={device} onChange={(e) => deviceTo(e.target.value as Device)}>
-                        {devices.map((d) => (
-                          <option key={d} value={d}>
-                            {label(d)}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                  )}
-                </>
-              )}
+              <Line name={asset} value={code} />
               {machine && (
                 <small>
                   {title(businessFor(r, machine))} · <LocationName id={machine.location} />

@@ -342,11 +342,6 @@ textarea{resize:vertical}
 .faq details+details{border-top:1px solid var(--line)}
 .faq summary{cursor:pointer;padding-block:10px;font-weight:750;font-size:.83rem}
 .faq p{color:var(--muted);font-size:.8rem;padding-bottom:10px}
-.scan-panel{padding:18px;border-radius:17px;background:#e4f5fb;text-align:center;display:grid;justify-items:center;gap:9px}
-.scan-target{width:120px;height:120px;color:#087d9d;border:2px dashed #55a5bd;border-radius:13px;display:grid;place-items:center;overflow:hidden}
-.scan-target video{width:100%;height:100%;object-fit:cover}
-.scan-panel h2{font-size:1rem}
-.scan-panel p{color:#416e7e;font-size:.77rem}
 .file-button{position:relative;cursor:pointer}
 .file-button input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .assistant-card{display:flex;gap:10px;align-items:center;font-size:.82rem}
