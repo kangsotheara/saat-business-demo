@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { activePlans, renewal, saleFees, saleCharge } from './fee-plans';
+import { activePlans, renewal, saleFees, saleCharge, demoKhrPerDollar } from './fee-plans';
 import type { Market } from './models';
 import {
   Banknote,
@@ -31,6 +31,7 @@ import {
   presets,
   provider,
   type Prepaid,
+  type SaleCalculation,
 } from './prepaid';
 import './prepaid.css';
 
@@ -84,6 +85,43 @@ function Amount({ value, onChange }: { value: string; onChange: (s: string) => v
         />
       </span>
     </label>
+  );
+}
+
+function percent(bps: number, lang: string) {
+  return new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(bps / 100) + '%';
+}
+function FeeMath({
+  calculation,
+  amount,
+  market,
+}: {
+  calculation: SaleCalculation;
+  amount: number;
+  market: Market;
+}) {
+  const { t, lang } = useApp();
+  const { rate, localGross, originalCurrency, gross, khrPerDollar } = calculation;
+  const money = (n: number) => formatMoney(n, currency(market));
+  return (
+    <span className="pp-math">
+      {rate.kind === 'fixed' ? (
+        <>
+          {t('feeFlat')} · 1 × {money(rate.amount)}
+        </>
+      ) : (
+        <>
+          {khrPerDollar && (
+            <small>
+              {formatMoney(gross, originalCurrency)} · $1 = {money(khrPerDollar)}
+            </small>
+          )}
+          {money(localGross)} × {percent(rate.basisPoints, lang)}
+        </>
+      )}
+      {' = '}
+      <strong>{money(amount)}</strong>
+    </span>
   );
 }
 
@@ -205,43 +243,78 @@ function Billing() {
             </div>
             <p className="pp-hint">{t('feeExplain')}</p>
             <div className="card pp-box">
-              {fees.map((f) => (
-                <details key={f.method}>
-                  <summary>
-                    <i className={f.method === 'cash' ? 'pp-green' : 'pp-blue'}>
-                      {f.method === 'cash' ? <Banknote size={20} /> : <QrCode size={20} />}
-                    </i>
-                    <div className="pp-lines">
-                      <div>
-                        <strong>{t(f.method)}</strong>
-                        <b>{money(f.estimate)}</b>
+              {fees.map((f) => {
+                const charge = f.sample && saleCharge(book.market, f.sample, Date.now(), f.rate);
+                return (
+                  <details key={f.method}>
+                    <summary>
+                      <i className={f.method === 'cash' ? 'pp-green' : 'pp-blue'}>
+                        {f.method === 'cash' ? <Banknote size={20} /> : <QrCode size={20} />}
+                      </i>
+                      <div className="pp-lines">
+                        <div>
+                          <strong>{t(f.method)}</strong>
+                          <b>{money(f.estimate)}</b>
+                        </div>
+                        <div>
+                          <span>
+                            {f.rate.kind === 'fixed' ? (
+                              <>
+                                {t('feeFlat')} · {money(f.rate.amount)} {t('feeEach')}
+                              </>
+                            ) : (
+                              <>
+                                {percent(f.rate.basisPoints, lang)} {t('feeShare')}
+                              </>
+                            )}
+                          </span>
+                          <em>
+                            {t('feePurchases')} · {f.count}
+                          </em>
+                        </div>
                       </div>
-                      <div>
-                        <span>
-                          {f.count} × {money(f.amount)} {t('feeEach')}
-                        </span>
-                      </div>
-                    </div>
-                    <ChevronDown size={15} />
-                  </summary>
-                  <div className="pp-expanded">
-                    {f.sample ? (
-                      <>
-                        <strong>
-                          {t('feeSample')} · {f.sample.machineId}
-                        </strong>
+                      <ChevronDown size={15} />
+                    </summary>
+                    <div className="pp-expanded">
+                      <p>
+                        {f.rate.kind === 'fixed' ? (
+                          <>
+                            {f.count} × {money(f.rate.amount)} = {money(f.estimate)}
+                          </>
+                        ) : (
+                          t('feeRound')
+                        )}
+                      </p>
+                      {f.converted && (
                         <p>
-                          {f.sample.id} · {formatMoney(f.sample.gross, f.sample.currency)} ·{' '}
-                          {f.sample.time.slice(0, 5)}
+                          {t('demoRates')} · $1 = {money(demoKhrPerDollar)}
                         </p>
-                        {deduction(saleCharge(book.market, f.sample, Date.now()))}
-                      </>
-                    ) : (
-                      <p>{t('noFeeSale')}</p>
-                    )}
-                  </div>
-                </details>
-              ))}
+                      )}
+                      {f.sample && charge ? (
+                        <>
+                          <strong>
+                            {t('feeSample')} · {f.sample.machineId}
+                          </strong>
+                          <p>
+                            {f.sample.id} · {formatMoney(f.sample.gross, f.sample.currency)} ·{' '}
+                            {f.sample.time.slice(0, 5)}
+                          </p>
+                          {charge.source.calculation && (
+                            <FeeMath
+                              market={book.market}
+                              calculation={charge.source.calculation}
+                              amount={charge.amount}
+                            />
+                          )}
+                          {deduction(charge)}
+                        </>
+                      ) : (
+                        <p>{t('noFeeSale')}</p>
+                      )}
+                    </div>
+                  </details>
+                );
+              })}
               <div className="pp-estimate">
                 <span>{t('feeEstimate')}</span>
                 <strong>{money(fees[0].estimate + fees[1].estimate)}</strong>
@@ -357,6 +430,9 @@ function History() {
                   )}
                   {source?.type === 'sale' && (
                     <>
+                      {source.calculation && (
+                        <FeeMath market={market} calculation={source.calculation} amount={row.amount} />
+                      )}
                       {t(source.method)} · {source.receipt}
                       <br />
                     </>

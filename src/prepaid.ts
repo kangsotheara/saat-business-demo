@@ -1,4 +1,4 @@
-import type { Market } from './models.ts';
+import type { Currency, Market } from './models.ts';
 import type { DemoState } from './service.ts';
 import { markets } from './markets.ts';
 import { supplyPaymentProviders } from './supply-orders.ts';
@@ -14,9 +14,17 @@ export const qrDuration = 5 * 60 * 1000;
 export type Charge = 'transactionFee' | 'subscriptionFee';
 type Identity = { owner: string; market: Market };
 type Payment = { id: string; amount: number; at: number };
+export type SaleRate = { kind: 'fixed'; amount: number } | { kind: 'percentage'; basisPoints: number };
+export type SaleCalculation = {
+  rate: SaleRate;
+  gross: number;
+  originalCurrency: Currency;
+  localGross: number;
+  khrPerDollar?: number;
+};
 export type FeeSource =
   | { type: 'plan'; key: 'reports' | 'monitor'; cycle: 'monthly' | 'yearly'; scope: string; due: string }
-  | { type: 'sale'; method: 'cash' | 'digital'; machine: string; receipt: string };
+  | { type: 'sale'; method: 'cash' | 'digital'; machine: string; receipt: string; calculation?: SaleCalculation };
 export type Entry = Payment & { kind: 'topUp' | Charge; source?: FeeSource };
 export type Prepaid = Identity & { entries: Entry[]; pending?: Payment };
 type Action =
