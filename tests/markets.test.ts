@@ -70,8 +70,8 @@ test('each country allows only its local language and English', () => {
   assert.equal(languageForMarket('LA', 'en'), 'en');
 });
 
-test('Vietnam wallet-related links open reports and transaction reporting remains accessible', () => {
-  for (const path of ['wallet', 'withdraw', 'settlement/2026-12-11', 'banks', 'khqr', 'share']) {
+test('Vietnam keeps bank-direct sales separate from top-ups', () => {
+  for (const path of ['payouts', 'withdraw', 'settlement/2026-12-11', 'banks', 'khqr', 'share']) {
     assert.equal(marketRoute(path, 'VN'), 'analytics');
     assert.equal(marketRoute(path, 'KH'), path);
     assert.equal(marketRoute(path, 'LA'), path);

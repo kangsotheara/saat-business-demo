@@ -10,7 +10,7 @@ The paths shown below are proposed contracts for the CTO to map to the existing 
 | Machine detail | `GET /v1/machines/{id}`, `GET /v1/machines/{id}/telemetry` | Keep measuredAt, receivedAt and last connection distinct. Use nullable fields for missing sensors |
 | Recorded transactions | `GET /v1/businesses/{id}/transactions?from=&to=&currency=&cursor=` | Paginate and expose immutable references, method, gross minor units, owner minor units and recorded timestamps |
 | Location views | `GET /v1/businesses/{id}/locations` | Include coordinate presence and permit an optional map service |
-| Wallet and settlements | `GET /v1/businesses/{id}/wallet?currency=`, `GET /v1/businesses/{id}/settlements` | Future validation. Use authoritative settlement ledger fields for pending, settled, reserved and withdrawable balances |
+| Sales payouts and settlements | `GET /v1/businesses/{id}/wallet?currency=`, `GET /v1/businesses/{id}/settlements` | Future validation. Use authoritative settlement ledger fields for pending, settled, reserved and withdrawable balances |
 | Orders, service, notifications | Read APIs for catalogs, work orders, and notification events | Future workflows. Design mutation permissions, idempotency, audit events, and access-scoped uploads before enabling writes |
 | Assistant | Scoped report queries through an authenticated backend | Future workflow. Return dated values and references to the underlying machine, alert, or transaction records |
 
@@ -40,16 +40,16 @@ The following links point to the earlier machine demo for reference. Use this re
 
 | Market | Language choices | Sales reports | Money and payment behavior |
 | --- | --- | --- | --- |
-| [Cambodia](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=KH) | Khmer or English | Reports tab, KHR and USD independently | Wallet in Profile, separate digital settlements and cash, demo KHQR for supplies |
-| [Vietnam](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=VN) | Vietnamese or English | Reports tab, VND, sample tax reports | Digital payments go directly to the owner bank in this flow, demo VietQR for supplies |
-| [Laos](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=LA) | Lao or English | Reports through Home and Wallet, LAK | Wallet tab, demo Lao QR for supplies |
+| [Cambodia](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=KH) | Khmer or English | Reports tab, KHR and USD independently | Prepaid balance in KHR via KHQR, separate Sales payouts and cash |
+| [Vietnam](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=VN) | Vietnamese or English | Reports tab, VND, sample tax reports | Prepaid balance in VND via VietQR, sales paid directly to owner bank |
+| [Laos](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=LA) | Lao or English | Reports tab, LAK | Prepaid balance in LAK via Lao QR, separate Sales payouts |
 
 Keep the tax entry exclusive to Vietnam. The tax screen is a sample export for review. The demo makes no filings. Keep currency selection for reports separate from machine price configuration and supply checkout. In a production app, the server should determine the active business and available countries.
 
 ### Access and machine assignment
 
 - Owners manage access, downloads and payment settings. Confirm the account name after phone lookup. Each machine can have one manager and multiple viewers. Do not let a stale invitation replace a more recent manager assignment.
-- Managers see machine transactions and can use operational settings. Viewers see status and aggregate performance. Neither role adds that machine's revenue to the user's own dashboard, wallet, business exports or tax reporting.
+- Managers see machine transactions and can use operational settings. Viewers see status and aggregate performance. Neither role adds that machine's revenue to the user's own dashboard, sales payouts, business exports or tax reporting.
 - In Cambodia, water, ice, coffee, detergent, full-size vending, laundry, EV and bill-accepting Mini use KHR. Condom vending, cashless Mini and noodle lockers support the configured KHR or USD mode. Changing vend currency clears editable menu prices and discounts while retaining stock. Keep old receipt currency and amount intact.
 - The platform assigns cabinet count, Mini channel count and cooling capability. A locker can operate independently or link to one available coffee machine for hot water. Coffee has eight menu positions, a physical cup count and sales by drink. The current noodle fixtures outside Cambodia retain their existing locker settings and have no generated sales. Confirm hardware currency support before enabling real sales there.
 
@@ -59,7 +59,7 @@ Keep the tax entry exclusive to Vietnam. The tax screen is a sample export for r
 | --- | --- |
 | Tap a day on Home, then its gross amount | Report for that day, currency and owned machines. Count opens the ledger for the same scope. |
 | Select a payment, site, type or drink | Matching receipts. For coffee, rank by cups and reconcile sales across receipts. A receipt can represent multiple cups. |
-| Review cash and digital earnings | Digital owner share is eligible for wallet settlement in wallet markets. Cash is recorded separately. Demo available funds are settled digital earnings less reserved demo withdrawals. |
+| Review cash and digital earnings | Digital owner share is eligible for settlement in Cambodia and Laos. Cash is recorded separately. Demo available funds are settled digital earnings less reserved demo withdrawals. |
 | Find a machine needing attention | Use the issue reason and existing ticket when present. Offer a prefilled request only to a permitted role. The attention count overlaps online and offline totals. |
 | Move an order before confirmation | Show the new delivery fee. In the demo, a changed total resets the simulated payment. In production the platform needs an explicit adjustment or refund flow before collecting any difference. |
 | Dispatch and reorder | Dated transitions through confirmation, shipping and delivery. Keep original line snapshots and optional proof. Reordering uses current prices and a new delivery quote. |
@@ -81,3 +81,11 @@ For live payments, verify provider events on the server and deduplicate by event
 - Verify the challenge on the server. Issue a short-lived, single-use proof scoped to its phone and purpose. Replacement codes invalidate prior challenges.
 - Exchange registration proof, password and policy acceptance for a unique owner and session. Sign-in requires the selected country, phone, password and current policy acceptance. Persist approved policy versions and acceptance time. Derive account and sales ownership from the session.
 - Exchange recovery proof and a new password once. Revoke other sessions and return to sign-in. End the server session on logout. Keep passwords, proof values and OTPs out of logs, analytics and URLs.
+
+
+## Proposed prepaid integration
+
+1. Read the authenticated owner's market account and paginated entries from `GET /v1/me/prepaid`. Scope the currency to KHR, LAK or VND. Keep this account separate from machine sales, bank payouts and supply orders.
+2. Create a short-lived top-up using `POST /v1/me/prepaid/top-ups` with a positive whole amount and an idempotency key. Resolve the verified SAAT merchant on the server. Return a reference, provider QR, amount, currency and expiry. Use KHQR, Lao QR or VietQR for the respective country.
+3. Read payment status by reference. Verify the provider event and match recipient, account, market, reference, currency and amount. Post a single immutable credit atomically with the verified payment. Reconcile late or mismatched events before any adjustment.
+4. Bill transaction fees by unique event and subscription fees by unique account, plan and period. Apply approved rates server-side. Check available credit atomically and handle insufficient funds without an overdraft. The owner client cannot issue charges or mark a top-up paid. Preserve an audit trail for reversals.

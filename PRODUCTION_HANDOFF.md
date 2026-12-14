@@ -10,6 +10,14 @@ SAAT Business Super is the current owner-app reference. Develop once on `saat-bu
 * Use `brand/app-logo.png` on opaque white for authentication, the owner dashboard and Profile. Preserve transparency in the source, square bounds, the full ring, colors and blue briefcase. Keep a white surface in dark mode. See `src/brand.tsx` for the shared renderer.
 * Verify normal sign-in, Try demo and isolated Home and Profile routes across KH, VN and LA. Check that language controls stay accessible and the logo keeps its proportions. Check that the installed icon shows the white briefcase after a fresh install. Test native iOS and Android builds separately.
 
+## Prepaid fee account
+
+Use `#/prepaid` from Profile in all three countries. Old `#/wallet` bookmarks open the same screen. The previous settlement functions remain under Sales payouts (`#/payouts`) in KH and LA. Preserve settled earnings, pending amounts and withdrawals during upgrade. Never convert them to prepaid credit. Vietnam keeps direct owner bank settlement.
+
+Use `src/prepaid.ts` for the demo ledger and `src/prepaid-screen.tsx` for top-up and history. Each owner has one independent fee balance per country across businesses. Confirm a local QR to SAAT once, including on a retry. Verify cancellation, expiry, market switching, reload, insufficient funds and duplicate fee events. Verify that payout amounts and sales reports stay unchanged. See `tests/prepaid.test.ts`.
+
+Replace the sample QR payload, confirmation button and test fee controls with server-issued payment intents and verified accounting events in production. No subscription price or transaction rate has been agreed in this prototype.
+
 ## Phone and agent acceptance checks
 
 Use the root for authentication. Trial URLs bypass sign-in and only show disposable samples. Verify that a sign-out returns to the form, a registered owner cannot see another test owner’s fleet or agent, and Try demo keeps its saved fleet. Require explicit acceptance on sign-in and creation. Reject mismatched passwords, wrong markets, duplicate registrations, stale or reused codes and recovery without verification. Changing a contact phone must leave the login identity unchanged.

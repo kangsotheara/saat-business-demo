@@ -23,7 +23,7 @@ const groupsByPage: Record<string, PreviewGroup> = {
   machines: 'machines', machine: 'machines', 'machine-settings': 'machines', 'machine-noodle': 'machines', 'machine-cooling': 'machines', 'machine-menu-report': 'transactions',
   locations: 'locations', analytics: 'transactions', ledger: 'transactions', transaction: 'transactions',
   supplies: 'supplies', supply: 'supplies', cart: 'supplies', order: 'orders', service: 'tickets', ticket: 'tickets', 'service-staff': 'tickets', support: 'tickets',
-  notifications: 'alerts', banks: 'banks', wallet: 'transactions', settlement: 'transactions', withdraw: 'withdrawals',
+  notifications: 'alerts', banks: 'banks', payouts: 'transactions', settlement: 'transactions', withdraw: 'withdrawals',
   'tax-reporting': 'account', share: 'revenueRecipients',
 };
 const tankStates = ['auto', 'fullEnough', 'empty', 'unknown'] as const;

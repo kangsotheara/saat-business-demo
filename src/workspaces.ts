@@ -67,7 +67,7 @@ export function resolveRoute(path: string, prefs: Preferences) {
   if (root.startsWith('unit-')) return isUnit(root) && prefs.enabled.includes(root) ? target : 'store/manage';
   if (isBusiness(root)) return prefs.enabled.includes(root) ? target : 'store/' + root;
   if (prefs.enabled.includes('home') || shared.includes(root)) return target;
-  if (root === 'profile' || root === 'sales-agent') return prefs.primary + '/' + target;
+  if (['profile','sales-agent','prepaid','wallet','payouts'].includes(root)) return prefs.primary + '/' + target;
   return prefs.primary;
 }
 

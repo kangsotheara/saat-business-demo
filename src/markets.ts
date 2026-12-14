@@ -25,9 +25,10 @@ export function cambodiaMachineCurrency(profile: VendingCurrencyProfile, request
 
 export function marketRoute(path: string, market: Market): string {
   const [root, subroute] = path.split(/[/?]/, 2);
+  if (root === 'wallet') return 'prepaid'; // Previously saved Profile bookmarks.
   if (root === 'tax-reporting' && market !== 'VN') return 'analytics';
   if (root === 'ledger' && subroute === 'wallet' && !markets[market].wallet) return 'analytics';
-  return !markets[market].wallet && ['wallet', 'withdraw', 'settlement', 'banks', 'khqr', 'share'].includes(root)
+  return !markets[market].wallet && ['payouts', 'withdraw', 'settlement', 'banks', 'khqr', 'share'].includes(root)
     ? 'analytics' : path;
 }
 

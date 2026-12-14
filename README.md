@@ -1,5 +1,5 @@
 # SAAT Business Super
-SAAT Business Super 3.10 is a mobile React and TypeScript prototype. Owners manage multiple businesses with mixed equipment, branches and shared locations. All account records are fictional.
+SAAT Business Super 3.11 is a mobile React and TypeScript prototype. Owners manage multiple businesses with mixed equipment, branches and shared locations. All account records are fictional.
 
 [Open SAAT Business](https://kangsotheara.github.io/saat-business-demo/) · [Review the released source](https://github.com/kangsotheara/saat-business-demo/tree/source)
 
@@ -15,6 +15,16 @@ Start with the [production handoff](PRODUCTION_HANDOFF.md) for routes, domain ru
 | [Dark master](brand/app-icon.png) for launcher, favicon, Apple touch and installation. | [Transparent master](brand/app-logo.png) on white at sign-in, Home and Profile. |
 
 The original PNGs remain unchanged. Run `bash tools/export-brand.sh` with ImageMagick only when regenerating exports. Normal builds use the checked-in sizes.
+
+### Prepaid balance
+
+Open **Profile → Prepaid balance** or **Business Store → Tools**. The balance starts at zero per account and country, across all businesses. Choose a preset or enter a whole amount. Generate a demo QR addressed to SAAT and simulate payment to credit it once. Open History to see the reference. Use **Test a fee deduction** to simulate a transaction fee or subscription fee with a sample amount. This demo sets no live fee rates.
+
+* [Cambodia · KHQR · KHR](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=KH&lang=en#/prepaid) uses KHR even if the owner views USD sales.
+* [Laos · Lao QR · LAK](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=LA&lang=en#/prepaid)
+* [Vietnam · VietQR · VND](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=VN&lang=en#/prepaid)
+
+Demo codes are non-payable, expire after five minutes and contain no bank details. Regular sessions save activity in the browser. Trial links reset on reload. Sales payouts, bank transfers, supply orders and machine revenue are separate from prepaid credit.
 
 ### Phone access
 
@@ -49,7 +59,7 @@ To publish lessons, edit `public/lessons/catalog.json` and redeploy. Duplicate a
 - In My machines, choose Add equipment. Choose a new demo unit or move existing equipment. Scan QR also accepts `DEMO-WATER`, `DEMO-WASH` and `DEMO-EV`. Review the destination before confirming. Recorded sales through the current minute remain at their original business and location. New demo machines start with zero receipts.
 - Open Business Store → Plan your setup (`#/store/plan`). Choose a business by icon. Add machines and quantities, then use Request consultation to review the list and enter a fictional location. My requests keeps the equipment and note separately in the current market. Try More machines for a mixed site. Packages and the calculator are optional. All prices, space estimates, operating costs and demand assumptions are illustrative. The calculator uses 30 days and simple payback on positive monthly surplus. A request saves the equipment mix locally. Creating a business starts empty or with a fixed example fleet independent of the estimate.
 - Use the selector to rename, choose a primary business or deactivate a secondary business. Deactivation preserves data. Choose a new or existing location when creating a branch.
-- Reports → Monthly performance shows recorded gross sales less entered expenses. Open a location before entering a branch cost. General expenses appear at the all-locations level. Sales drill-downs cover machines. Wallet and bank controls are account-wide.
+- Reports → Monthly performance shows recorded gross sales less entered expenses. Open a location before entering a branch cost. General expenses appear at the all-locations level. Sales drill-downs cover machines. Sales payouts, prepaid fees and bank controls are account-wide.
 - Dryer, car wash, fuel and parking hardware use generic simulated equipment controls. Laundry cycle times, meter readings, payments, telemetry, equipment pairings and requests are local simulations. No external orders, dispatch, machine commands or bank operations are sent.
 
 - This project was derived from [SAAT Business Demo source](https://github.com/kangsotheara/saat-business-demo/tree/c6893610b12a8d723a2a40483afa220f3b6ed993). Building photographs from [Unsplash](https://images.unsplash.com/photo-1460317442991-0ec209397118) and [Unsplash](https://images.unsplash.com/photo-1545324418-cc1a3fa10c00).
@@ -74,16 +84,16 @@ For a clean walkthrough, open `?trial=1&market=KH&lang=en#/home`. Reloading rese
 1. Select KH, VN or LA in the top bar. The sliders open the existing developer preview. Profile contains language settings. Switching markets preserves separate activity and returns from detail pages to Home.
 2. On Home, select a day in the chart. Tap the amount for that day's report or the count to see the receipts. All markets use the local UTC+07:00 business clock. The current period compares with the same number of preceding days through the same local minute on the final day.
 3. Open Needs attention. Review offline machines, filter dates within seven days, recorded empty stock, existing flags and active service requests. Use the ticket link to follow a case. Managers can open a prefilled service request. Viewers see status only. Machine search, role, location, list/map, pagination and receipt filters follow the browser history entry.
-4. In Reports, open a machine type, location or ranked drink to see matching transactions. Compare cash and digital earnings with Wallet. Wallet receipts and settlement rows display the owner's digital share, while business receipts show gross sales. The backend must enforce access and supply the actual settlement ledger.
+4. In Reports, open a machine type, location or ranked drink to see matching transactions. Compare cash and digital earnings with Sales payouts. Payout receipts and settlement rows display the owner's digital share, while business receipts show gross sales. The backend must enforce access and supply the actual settlement ledger.
 5. In Order supplies, add an item and choose a sample pin and phone. Simulate payment on the preview QR screen. Before confirmation, moving to a different fee zone resets the simulated payment. Use Dispatch staff preview to advance through confirmation, shipping and delivery, with optional fictional photo proof. Reorder into the current cart using today's catalog prices. The provider and staff transitions are local simulations. No real payment, refund or dispatch is made.
 
 ### Demo behavior
 
-- All three markets open Reports from the main navigation. Cambodia and Laos also have Wallet in Profile.
+- All three markets open Reports from the main navigation. All have Prepaid balance in Profile. Cambodia and Laos also have Sales payouts.
 - Cambodia Reports support KHR and USD separately, Vietnam uses VND, and Laos uses LAK. The selected period, filters, and currency carry into transaction history. Downloads use the same filtered records. Business reports group gross sales by payment method, machine type, and location at sale time. Vietnam also has a dedicated sample tax report.
-- One fictional account has 16 machines in Cambodia and 13 in Vietnam and Laos. Sample receipts use UTC+07:00 business days and stay stable across demo days. Shared machines display Manager or Viewer access. Business reports and Wallet use owned machines.
+- One fictional account has 16 machines in Cambodia and 13 in Vietnam and Laos. Sample receipts use UTC+07:00 business days and stay stable across demo days. Shared machines display Manager or Viewer access. Business reports and Sales payouts use owned machines.
 - Machine details show seven daily totals. Machine transaction history shows monthly sales by payment method and exports English sample PDF reports with a summary and transaction detail.
-- Samples use gross sales and contractual owner-share percentages where applicable. Vietnam shows revenue reports and direct-to-bank digital payments. In wallet markets, the demo settles prior-day digital earnings and reserves requested demo withdrawals. Cash stays with the operator.
+- Samples use gross sales and contractual owner-share percentages where applicable. Vietnam shows revenue reports and direct-to-bank digital payments. In Cambodia and Laos, the demo settles prior-day digital earnings and reserves requested demo withdrawals. Cash stays with the operator.
 - The sales report represents the generated daily ledger. Offline machines can hold unreported cash activity. The app only totals recorded transactions and shows the last known synchronization time. Missing sensor data is labeled unavailable.
 - Coffee reports rank eight drinks by quantity sold. Noodle lockers appear in My Machines and can link to one coffee machine for hot water. Platform assignments determine the number of slots or vending channels and whether cooling is available. Cambodian coffee, ice, regular vending, and laundry machines use KHR for their bill acceptors.
 - Supply checkout stores the delivery pin, contact, quoted fee, and unit prices. Orders and service requests have separate status histories. Order payments and machine commands are simulated. Configuration changes, drafts, and notification preferences are stored in the current browser. Scan supports browser QR detection when available and manual lookup by machine code.
@@ -95,7 +105,7 @@ For a clean walkthrough, open `?trial=1&market=KH&lang=en#/home`. Reloading rese
 | Path | Responsibility |
 | --- | --- |
 | `src/models.ts` | Typed machine, transaction, location, order, and service contracts |
-| `src/data.ts` | Fictional fixtures, business-day logic, reports, and wallet projections |
+| `src/data.ts` | Fictional fixtures, business-day logic, reports, and payout projections |
 | `src/fleet.ts` | Daily machine sales index, actionable issues and open service work |
 | `src/supply-orders.ts` | Quotes, price snapshots, order transitions and repeat cart validation |
 | `src/business-report.ts` | Shared owner-report scope, totals, history selection, and CSV |

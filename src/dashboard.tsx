@@ -91,7 +91,7 @@ export function Dashboard() {
       </button>
       <WeekChart days={days} selected={day} choose={date => select(date === today ? '' : date)}/>
       <div className="daily-sales-detail">
-        <button onClick={() => go(wallet ? 'wallet' : reportPath(scope, 'ledger', 'digital'))}>
+        <button onClick={() => go(wallet ? 'payouts' : reportPath(scope, 'ledger', 'digital'))}>
           <span><EarnIcon size={15}/>{t(wallet ? 'earnings' : 'digital')}</span>
           <strong>{formatMoney(wallet ? current.owner : current.digital, currency)}</strong>
         </button>

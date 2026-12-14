@@ -1,5 +1,6 @@
 import { BrandLogo } from './brand';
 import { authWords } from './auth-copy';
+import { PrepaidCard } from './prepaid-screen';
 import { AgentCard } from './sales-agent-screen';
 import { BusinessVideos } from './lessons-screen';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -22,7 +23,7 @@ export function Profile() {
   const count = Object.values(state.cart).reduce((sum, item) => sum + item, 0);
   const groups = [
     { title: 'payments', color: 'mint', items: [
-      ...(markets[state.market].wallet ? [{ code:'wallet', icon:Wallet, path:'wallet' }] : []),
+      ...(markets[state.market].wallet ? [{ code:'payouts', icon:Wallet, path:'payouts' }] : []),
       ...(state.market === 'VN' ? [{ code:'taxReporting', icon:FileText, path:'tax-reporting' }] : []),
       ...(markets[state.market].paymentGateways ? [{ code:'paymentGateway', icon:Landmark, path:'payment-gateway', value: paymentGateways[state.paymentGatewaySettings.defaultGateway] }] : []),
       ...(markets[state.market].wallet ? [{ code:'bank', icon:Landmark, path:'banks' }] : []),
@@ -56,6 +57,7 @@ export function Profile() {
         <Globe2 size={16}/>{languages[state.lang]}
       </button>
     </div>
+    <PrepaidCard compact/>
     <AgentCard/>
     <StoreAccess/>
     <BusinessVideos/>

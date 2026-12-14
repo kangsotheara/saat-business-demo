@@ -1,3 +1,4 @@
+import PrepaidScreen from './prepaid-screen';
 import { BrandLogo } from './brand';
 import {AuthScreen, type Entry} from './auth-screen';
 import {DemoAuth} from './auth';
@@ -79,15 +80,16 @@ function page(path:string, market: Market):Screen {
     locations: { title:'locations',content:<LocationMap/>,back:'machines' },
     analytics: { title:'reportsTab',content:<Reports query={query}/>,back:market === 'LA' || query ? 'home' : undefined },
     scan: { title:'scan',content:<Scan/> },
-    wallet: { title:'wallet',content:<WalletScreen/>,back:market === 'KH' ? 'profile' : undefined },
+    prepaid: { title:'prepaid',content:<PrepaidScreen/>,back:'profile' },
+    payouts: { title:'payouts',content:<WalletScreen/>,back:'profile' },
     ledger: { title:'ledger',content:<Ledger view={part} id={tail} query={query}/>,
-      back:part==='machine' ? 'machine/'+tail : part==='report' ? 'analytics?' + query : part==='wallet' ? 'wallet' : ledgerBack },
+      back:part==='machine' ? 'machine/'+tail : part==='report' ? 'analytics?' + query : part==='wallet' ? 'payouts' : ledgerBack },
     transaction: { title:'receipt',content:<TransactionDetail id={part}/>,back:'ledger' },
-    settlement: { title:'settlements',content:<SettlementDetail day={part}/>,back:'wallet' },
-    share: { title:'share',content:<RevenueShare/>,back:'wallet' },
-    withdraw: { title:'withdraw',content:<Withdraw/>,back:'wallet' },
+    settlement: { title:'settlements',content:<SettlementDetail day={part}/>,back:'payouts' },
+    share: { title:'share',content:<RevenueShare/>,back:'payouts' },
+    withdraw: { title:'withdraw',content:<Withdraw/>,back:'payouts' },
     banks: { title:'bank',content:<Banks/>,back:'profile' },
-    khqr: { title:'khqr',content:<KHQR/>,back:'wallet' },
+    khqr: { title:'khqr',content:<KHQR/>,back:'payouts' },
     supplies: { title:'supplies',content:<SupplyCatalog history={part === 'orders'}/>,back:'home' },
     supply: { title:'details',content:<SupplyDetail id={part}/>,back:'supplies' },
     cart: { title:'cart',content:<Cart/>,back:'supplies' },
@@ -130,7 +132,7 @@ const nav = [
 const family = (path:string, market: Market) => {
   const [root, subroute] = path.split(/[/?]/, 2);
   if (['machine','machines','machine-settings','machine-performance','machine-menu-report','machine-noodle','machine-cooling','locations'].includes(root)) return 'machines';
-  if (['wallet','settlement','share','khqr','withdraw'].includes(root)) return 'profile';
+  if (['prepaid','payouts','settlement','share','khqr','withdraw'].includes(root)) return 'profile';
   if (root === 'analytics') return 'analytics';
   if (root === 'ledger' && subroute === 'machine') return 'machines';
   if (root === 'ledger' && subroute === 'wallet') return 'profile';
@@ -234,8 +236,8 @@ function App({entry,logout}:{entry:Entry & {restored?:boolean};logout:(recover?:
   // Business and location filters limit display. The API must independently scope every read and write.
   const data = useMemo(() => {
     const page=screenAddress.split('/')[0];
-    if(page==='transaction'&&['wallet','settlement'].includes(window.history.state?.previous?.split('/').at(-1)))return allData;
-    if(store || (area==='overview'&&screenAddress.startsWith('machine/')) || ['wallet','withdraw','banks','settlement','scan','payment-gateway','tax-reporting','team'].includes(page)||screenAddress==='ledger/wallet')return allData;
+    if(page==='transaction'&&['payouts','settlement'].includes(window.history.state?.previous?.split('/').at(-1)))return allData;
+    if(store || (area==='overview'&&screenAddress.startsWith('machine/')) || ['payouts','withdraw','banks','settlement','scan','payment-gateway','tax-reporting','team'].includes(page)||screenAddress==='ledger/wallet')return allData;
     const report=['analytics','ledger','transaction'].includes(page);
     return narrow(allData,registry,prefs.enabled,area,site,report);
   }, [allData, prefs, store, screenAddress, area, site,registry]);
@@ -341,7 +343,7 @@ function App({entry,logout}:{entry:Entry & {restored?:boolean};logout:(recover?:
               if (!isMarket(next) || next === market) return;
               const nextPrefs = preferences(state,next);
               const target = store ? 'store' : !focus && nextPrefs.enabled.includes('home') &&
-                ['machines','profile','sales-agent','analytics','wallet','scan','supplies','service','language'].includes(screenAddress)
+                ['machines','profile','sales-agent','analytics','prepaid','payouts','scan','supplies','service','language'].includes(screenAddress)
                 ? marketRoute(screenAddress, next) : nextPrefs.primary;
               window.history.replaceState({ market: next }, '', '#/' + target);
               setPath(target);

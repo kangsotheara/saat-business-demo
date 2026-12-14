@@ -1,3 +1,4 @@
+import { prepaidCopy } from './prepaid-copy.ts';
 import type { Lang, LocalizedText } from './models.ts';
 import { salesCopy } from './sales-copy.ts';
 import { regionalWords } from './i18n-regional.ts';
@@ -237,7 +238,7 @@ const words: Record<string, [string, string]> = {
   developerResetText: ['Reset text', 'កំណត់អត្ថបទឡើងវិញ'],
   welcome: ['Good morning','អរុណសួស្តី'], business: ['SAAT Business','អាជីវកម្ម SAAT'],
   dashboard: ['Home','ទំព័រដើម'], machines: ['My machines','ម៉ាស៊ីនរបស់ខ្ញុំ'],
-  scan: ['Scan QR','ស្កេន QR'], wallet: ['Wallet','កាបូបលុយ'], profile: ['Profile','គណនី'],
+  scan: ['Scan QR','ស្កេន QR'], profile: ['Profile','គណនី'],
   reportsTab: ['Reports','របាយការណ៍'],
   directPayments: ['Digital payments go directly to your bank account. SAAT records the sales for your reports.','ការទូទាត់ឌីជីថលចូលគណនីធនាគាររបស់អ្នកដោយផ្ទាល់។ SAAT កត់ត្រាការលក់សម្រាប់របាយការណ៍របស់អ្នក។'],
   directPaymentDestination: ['Payment goes directly to your bank account.','ប្រាក់ទូទាត់ចូលគណនីធនាគាររបស់អ្នកដោយផ្ទាល់។'],
@@ -439,7 +440,7 @@ const words: Record<string, [string, string]> = {
   settled: ['Settled funds','ប្រាក់បានទូទាត់'], totalEarnings: ['Total owner earnings','ចំណូលសរុបរបស់ម្ចាស់'],
   withdraw: ['Request withdrawal','ស្នើដកប្រាក់'], bank: ['Bank accounts','គណនីធនាគារ'],
   khqr: ['Demo KHQR','KHQR សាកល្បង'], demoFinance: ['Financial actions are simulated. No money moves.','ប្រតិបត្តិការហិរញ្ញវត្ថុជាការសាកល្បង។ គ្មានការផ្ទេរប្រាក់។'],
-  cashWallet: ['Cash sales stay with the operator and are excluded from wallet balances.','ការលក់ជាសាច់ប្រាក់នៅជាមួយប្រតិបត្តិករ ហើយមិនរាប់ក្នុងសមតុល្យកាបូប។'],
+  cashWallet: ['Cash sales stay with the operator and are excluded from sales payouts.', 'ប្រាក់លក់ជាសាច់ប្រាក់រក្សាទុកដោយប្រតិបត្តិករ ហើយមិនរាប់ក្នុងការទូទាត់ចំណូលពីការលក់ទេ។'],
   settlements: ['Settlements','ការទូទាត់'], share: ['Revenue share','ចំណែកចំណូល'],
   paymentId: ['Reference','លេខយោង'], machine: ['Machine','ម៉ាស៊ីន'],
   recorded: ['Recorded','បានកត់ត្រា'], transaction: ['Transaction details','ព័ត៌មានប្រតិបត្តិការ'],
@@ -586,13 +587,14 @@ const words: Record<string, [string, string]> = {
 const languageIndex = { en: 0, km: 1, vi: 2, lo: 3 } as const;
 const languageLocale = { en: 'en-GB', km: 'km-KH', vi: 'vi-VN', lo: 'lo-LA' } as const;
 export const tr = (lang: Lang, key: string) => {
+  if (Object.hasOwn(prepaidCopy, key)) return prepaidCopy[key as keyof typeof prepaidCopy][languageIndex[lang]];
   if (Object.hasOwn(salesCopy, key)) return salesCopy[key as keyof typeof salesCopy][languageIndex[lang]];
   if (Object.hasOwn(taxCopy, key)) return taxCopy[key][lang === 'vi' ? 1 : 0];
   if (lang === 'vi' || lang === 'lo') return regionalWords[key]?.[lang === 'vi' ? 0 : 1] ?? words[key]?.[0] ?? key;
   return words[key]?.[languageIndex[lang]] ?? key;
 };
 export const translate = (lang: Lang, text: LocalizedText) => text[languageIndex[lang]] ?? text[0];
-export const translationKeys = [...new Set([...Object.keys(words), ...Object.keys(salesCopy), ...Object.keys(regionalWords), ...Object.keys(taxCopy)])].sort();
+export const translationKeys = [...new Set([...Object.keys(words), ...Object.keys(salesCopy), ...Object.keys(prepaidCopy), ...Object.keys(regionalWords), ...Object.keys(taxCopy)])].sort();
 export const locale = (lang: Lang) => languageLocale[lang];
 // Embedded browser builds can silently substitute English for km-KH or lo-LA.
 const monthNames = {

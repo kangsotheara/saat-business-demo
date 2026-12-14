@@ -35,6 +35,7 @@ interface MarketActivity {
 }
 
 export interface DemoState extends MarketActivity, BusinessState {
+  prepaidByMarket?: Partial<Record<Market, import('./prepaid.ts').Prepaid>>;
   salesOwnerId: string;
   salesAppointments?: Appointment[];
   firstWater?:Market;

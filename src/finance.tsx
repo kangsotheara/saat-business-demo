@@ -147,7 +147,7 @@ export function Withdraw() {
     if (!bank) {setError(t('chooseBank'));return;}
     set(old=>({...old,withdrawals:[{id:demoService.makeId('WD'),day:today,currency:state.currency,amount,bank:bank.name+' • '+bank.suffix},...old.withdrawals]}));
     toast(t('withdrawalSaved'));
-    go('wallet');
+    go('payouts');
   }
   return <><Notice tone="info">{t('demoFinance')}</Notice>
     <form onSubmit={submit} className="card pad stack">

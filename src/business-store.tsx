@@ -158,7 +158,8 @@ function Tools() {
       [Wrench, t('serviceCenter'), path('service')],
       [ShoppingCart, t('supplies'), path('supplies')],
     );
-    if (markets[state.market].wallet) tools.push([Wallet, t('wallet'), path('wallet')]);
+    tools.push([Wallet, t('prepaid'), path('prepaid')]);
+    if (markets[state.market].wallet) tools.push([Landmark, t('payouts'), path('payouts')]);
     if (markets[state.market].paymentGateways)
       tools.push([Landmark, t('paymentGateway'), path('payment-gateway')]);
     if (state.market === 'VN') tools.push([FileText, t('taxReporting'), path('tax-reporting')]);
