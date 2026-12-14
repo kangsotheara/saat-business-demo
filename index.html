@@ -1,20 +1,31 @@
 <!doctype html>
-<html lang="km">
+<html lang="en">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#ffffff">
-    <meta name="description" content="SAAT Business Mobile owner dashboard and machine management demo.">
+    <meta name="description" content="SAAT Business self-service machine owner demo.">
     <meta name="apple-mobile-web-app-title" content="SAAT Business">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="icon" type="image/svg+xml" href="./mark.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="./icon-64.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
     <link rel="manifest" href="./manifest.webmanifest">
-    <title>SAAT Business Mobile</title>
-    <script type="module" crossorigin src="./assets/index-CjWCq3Cj.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CxZREmFS.css">
+    <title>SAAT Business</title>
+    <script type="module" crossorigin src="./assets/index-C9zTUyHD.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BhjGlwgU.css">
   </head>
   <body>
+    <!--
+      SAAT Business · implementation reference
+      Maintain one product in saat-business-super/main. The saat-business-demo/source
+      branch mirrors released source. Its main branch serves generated GitHub Pages files.
+      Read AGENTS.md, PRODUCTION_HANDOFF.md and API_INTEGRATION.md before porting.
+      Start in src/main.tsx for session and routing. See src/service.ts for local demo state.
+      Brand masters live in brand/. Use the dark icon for installation and src/brand.tsx
+      for the blue-briefcase logo on white. Keep both square, uncropped and unmodified.
+      OTP, appointments, consultations, payments and machine actions are simulated.
+      Never ship demo credentials, code previews, trial routes or local permissions to production.
+    -->
     <div id="root"></div>
   </body>
 </html>

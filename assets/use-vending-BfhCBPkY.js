@@ -1,0 +1,1 @@
+import{Ln as e,Mt as t}from"./index-C9zTUyHD.js";function n(){let{state:n,set:r}=e(),i=n.market;return{activity:n.vendingByMarket[i]??t,update:e=>r(n=>{if(i!==n.market)return n;let r=n.vendingByMarket[i]??t,a=e(r);return a===r?n:{...n,vendingByMarket:{...n.vendingByMarket,[i]:a}}})}}export{n as t};
