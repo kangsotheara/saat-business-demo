@@ -22,7 +22,7 @@ const total = (s: typeof defaultState) => balanceOf(prepaidFor(s));
 for (const [market, code, rail] of [
   ['KH', 'KHR', 'KHQR'],
   ['VN', 'VND', 'VietQR'],
-  ['LA', 'LAK', 'Lao QR'],
+  ['LA', 'LAK', 'LaoQR'],
 ] as const) {
   test(market + ' prepaid credit requires one matching payment and never changes sales', () => {
     const state = switchMarket({ ...defaultState, currency: 'USD' }, market);

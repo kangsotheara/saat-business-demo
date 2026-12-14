@@ -16,6 +16,8 @@ Use `#/prepaid` from Profile in all three countries. Old `#/wallet` bookmarks op
 
 Use `src/prepaid.ts` for the demo ledger and `src/prepaid-screen.tsx` for top-up and history. Each owner has one independent fee balance per country across businesses. Confirm a local QR to SAAT once, including on a retry. Verify cancellation, expiry, market switching, reload, insufficient funds and duplicate fee events. Verify that payout amounts and sales reports stay unchanged. See `tests/prepaid.test.ts`.
 
+Billing reads the sample contracts and purchase fees in `src/fee-plans.ts`. Check the business and machine scopes, monthly and yearly renewal dates, and separate daily estimates for cash and digital sales. Use `#/prepaid/top-up` for KHQR, VietQR or LaoQR. Confirm an individual demo debit and open Balance history to trace it to its receipt or subscription period. Empty and delegated-only fleets should show no owned subscriptions. See `tests/fee-plans.test.ts`. Replace sample plans and prices with the billing service response. Remove the simulation controls in production.
+
 Replace the sample QR payload, confirmation button and test fee controls with server-issued payment intents and verified accounting events in production. No subscription price or transaction rate has been agreed in this prototype.
 
 ## Phone and agent acceptance checks

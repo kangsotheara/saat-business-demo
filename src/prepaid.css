@@ -38,9 +38,7 @@
 .pp-sum,
 .pp-provider,
 .pp-label,
-.pp-success,
-.pp-empty,
-.pp-types label {
+.pp-empty {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -78,7 +76,7 @@
 .pp-mini .pp-sum strong {
   font-size: 1.55rem;
 }
-.pp-sum span {
+.pp-add {
   background: white;
   color: #00646a;
   border-radius: 11px;
@@ -86,8 +84,8 @@
   font-weight: 750;
   padding: 10px 13px;
 }
-.pp-sum span,
-.pp-provider span {
+.pp-add,
+.pp-provider > span {
   display: inline-flex;
   gap: 6px;
   align-items: center;
@@ -101,13 +99,12 @@
   font-size: 1.04rem;
 }
 .pp-form,
-.pp-pay,
-.pp-test form {
+.pp-pay {
   display: grid;
   gap: 14px;
   padding: 17px;
 }
-.pp-provider span {
+.pp-provider > span {
   background: #e8f6f7;
   color: #006674;
   border-radius: 8px;
@@ -194,18 +191,6 @@
   width: 100%;
   margin-bottom: 6px;
 }
-.pp-payee {
-  font-size: 0.9rem;
-  color: #446575;
-}
-.pp-total {
-  font-size: 1.45rem;
-  overflow-wrap: anywhere;
-}
-.pp-pay > svg {
-  width: min(100%, 216px);
-  height: auto;
-}
 .pp-pay p {
   color: #844512;
   background: #fff6e7;
@@ -213,16 +198,10 @@
   border-radius: 9px;
   width: 100%;
 }
-.pp-success,
 .pp-empty {
   padding: 14px;
   border-radius: 14px;
   font-size: 0.88rem;
-}
-.pp-success {
-  background: #def5ea;
-  color: #116542;
-  font-weight: 650;
 }
 .pp-history h2 {
   margin-bottom: 9px;
@@ -278,21 +257,6 @@
 .pp-history details + details {
   border-top: 1px solid var(--line);
 }
-.pp-test summary {
-  font-size: 0.87rem;
-  font-weight: 600;
-  padding: 15px;
-  cursor: pointer;
-  color: #486979;
-}
-.pp-test form {
-  padding-top: 0;
-}
-.pp-types {
-  display: grid;
-  gap: 10px;
-  font-size: 0.88rem;
-}
 .pp-page [role='alert'] {
   font-size: 0.85rem;
   color: var(--red);
@@ -301,7 +265,366 @@
   .pp-presets {
     grid-template-columns: 1fr 1fr;
   }
-  .pp-provider span {
+  .pp-provider > span {
     font-size: 0.8rem;
+  }
+}
+.pp-mini {
+  cursor: pointer;
+}
+.pp-open {
+  color: white;
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 0;
+}
+.pp-open:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.pp-add {
+  position: relative;
+  z-index: 1;
+  cursor: pointer;
+  border: none;
+  min-height: 42px;
+}
+.pp-open:focus-visible,
+.pp-add:focus-visible {
+  outline-color: white;
+}
+.pp-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 14px;
+  background: #e5eef2;
+  gap: 3px;
+}
+.pp-tabs button {
+  border: 0;
+  background: none;
+  color: #436271;
+  min-height: 40px;
+  padding: 6px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  border-radius: 10px;
+}
+.pp-tabs button[aria-pressed='true'] {
+  color: #006578;
+  background: #fff;
+  box-shadow: 0 1px 5px #12384b19;
+}
+.pp-section {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.pp-section-title,
+.pp-lines > div,
+.pp-estimate,
+.pp-short,
+.pp-covered,
+.pp-paid,
+.pp-lines small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pp-section-title,
+.pp-lines > div,
+.pp-estimate {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pp-section-title small {
+  font-size: 0.76rem;
+  color: #547180;
+}
+.pp-box summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 15px 13px;
+  gap: 10px;
+}
+.pp-box summary::-webkit-details-marker {
+  display: none;
+}
+.pp-box summary > svg {
+  color: #647e8c;
+}
+.pp-box details[open] summary > svg {
+  transform: rotate(180deg);
+}
+.pp-box details + details {
+  border-top: 1px solid #e3edf1;
+}
+.pp-box summary > i {
+  width: 37px;
+  height: 37px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  align-self: flex-start;
+}
+.pp-blue {
+  color: #066c99;
+  background: #e6f4fd;
+}
+.pp-green {
+  color: #0b7157;
+  background: #e0f7ee;
+}
+.pp-purple {
+  color: #5e4caa;
+  background: #eeeaff;
+}
+.pp-lines {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pp-lines strong,
+.pp-lines b {
+  font-size: 0.92rem;
+  letter-spacing: -0.015em;
+}
+.pp-lines b {
+  margin-left: auto;
+}
+.pp-lines span,
+.pp-lines small,
+.pp-hint,
+.pp-expanded p {
+  color: #526e80;
+  font-size: 0.83rem;
+}
+.pp-lines span {
+  flex: 1;
+  min-width: 80px;
+}
+.pp-lines em {
+  font-size: 0.76rem;
+  font-style: normal;
+  font-weight: 650;
+  color: #0c705d;
+}
+.pp-lines small {
+  gap: 5px;
+}
+.pp-expanded {
+  display: grid;
+  gap: 7px;
+  padding: 0 15px 15px;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+.pp-expanded button {
+  margin-top: 3px;
+}
+.pp-estimate,
+.pp-short,
+.pp-covered {
+  background: #f2f9fa;
+  padding: 13px 15px;
+  color: #175c69;
+  font-size: 0.87rem;
+  border: none;
+  border-top: 1px solid #deedee;
+  text-align: left;
+  width: 100%;
+}
+.pp-short {
+  color: #854611;
+  background: #fff6e6;
+  flex-wrap: wrap;
+}
+.pp-short strong {
+  margin-left: auto;
+}
+.pp-paid,
+.pp-covered {
+  color: #087158;
+  font-weight: 600;
+}
+.pp-history p {
+  overflow-wrap: anywhere;
+}
+.pp-pay .pp-provider {
+  justify-content: center;
+  margin-bottom: 0;
+}
+.pp-slip {
+  width: min(100%, 320px);
+  border-radius: 17px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 5px 22px #0c2d471a;
+  border: 1px solid #e4e9ef;
+  color: #121d31;
+  text-align: center;
+}
+.pp-mast {
+  padding: 12px 0 0;
+  font-size: 1.52rem;
+}
+.pp-rail {
+  font-weight: 850;
+  letter-spacing: -0.05em;
+  line-height: 1.08;
+  color: #12366d;
+  display: inline-flex;
+  align-items: baseline;
+}
+.pp-rail-VN {
+  font-style: italic;
+}
+.pp-rail-VN span,
+.pp-rail-KH {
+  color: #d42129;
+}
+.pp-rail-VN span:first-letter {
+  font-size: 1.24em;
+}
+.pp-rail-LA span {
+  color: #bb7501;
+}
+.pp-provider .pp-rail {
+  font-size: 1.28rem;
+}
+.pp-merchant {
+  display: grid;
+  gap: 4px;
+  padding: 11px 18px 20px;
+  font-size: 0.91rem;
+}
+.pp-merchant strong {
+  font-size: 1.66rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.03em;
+}
+.pp-merchant strong small {
+  font-size: 0.92rem;
+  color: inherit;
+  letter-spacing: 0.01em;
+}
+.pp-qr {
+  width: min(96%, 258px);
+  margin: 0 auto;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.pp-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pp-seal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  font-size: 12px;
+  padding: 4px;
+  border-radius: 6px;
+}
+.pp-slip-KH .pp-mast {
+  position: relative;
+  background: #e41823;
+  padding: 12px;
+  font-size: 1.32rem;
+}
+.pp-slip-KH .pp-mast:after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -21px;
+  width: 22px;
+  height: 22px;
+  background: #e41823;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.pp-slip-KH .pp-rail {
+  color: white;
+  font-weight: 650;
+}
+.pp-slip-KH .pp-merchant {
+  text-align: left;
+  border-bottom: 1px dashed #adbac7;
+  padding: 17px 23px 14px;
+  color: #080e15;
+}
+.pp-slip-KH .pp-seal {
+  display: grid;
+  place-items: center;
+  width: 13%;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #bc8c28;
+  outline: 3px solid white;
+  color: #906308;
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+.pp-slip-VN .pp-merchant {
+  border-top: 1px solid #e3eaf3;
+  color: #132a5a;
+}
+.pp-slip-LA .pp-mast {
+  background: #112e54;
+  padding: 12px;
+  border-bottom: 3px solid #dfae54;
+}
+.pp-slip-LA .pp-mast .pp-rail {
+  color: white;
+}
+.pp-slip-LA .pp-mast .pp-rail span {
+  color: #ffda87;
+}
+.pp-slip-LA .pp-qr {
+  border: 1px solid #bccde3;
+  border-radius: 9px;
+  overflow: hidden;
+  margin-top: 15px;
+  width: min(86%, 247px);
+}
+.pp-slip-LA .pp-merchant {
+  color: #102c55;
+  padding-top: 14px;
+}
+.pp-slip-LA .pp-seal {
+  font-size: 11px;
+}
+@media (max-width: 370px) {
+  .pp-box summary {
+    gap: 7px;
+    padding: 13px 9px;
+  }
+  .pp-box summary > i {
+    width: 30px;
+    height: 32px;
+  }
+  .pp-lines strong,
+  .pp-lines b {
+    font-size: 0.86rem;
+  }
+  .pp-lines span,
+  .pp-lines small {
+    font-size: 0.8rem;
+  }
+  .pp-seal {
+    font-size: 10px;
   }
 }

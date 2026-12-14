@@ -14,12 +14,17 @@ export const qrDuration = 5 * 60 * 1000;
 export type Charge = 'transactionFee' | 'subscriptionFee';
 type Identity = { owner: string; market: Market };
 type Payment = { id: string; amount: number; at: number };
-export type Entry = Payment & { kind: 'topUp' | Charge };
+export type FeeSource =
+  | { type: 'plan'; key: 'reports' | 'monitor'; cycle: 'monthly' | 'yearly'; scope: string; due: string }
+  | { type: 'sale'; method: 'cash' | 'digital'; machine: string; receipt: string };
+export type Entry = Payment & { kind: 'topUp' | Charge; source?: FeeSource };
 export type Prepaid = Identity & { entries: Entry[]; pending?: Payment };
-type Action = ({ type: 'start' | Charge } & Payment) | { type: 'confirm' | 'cancel'; id: string; at: number };
+type Action =
+  | ({ type: 'start' | Charge; source?: FeeSource } & Payment)
+  | { type: 'confirm' | 'cancel'; id: string; at: number };
 
 export const currency = (market: Market) => markets[market].currency;
-export const provider = (market: Market) => supplyPaymentProviders[market].title;
+export const provider = (market: Market) => (market === 'LA' ? 'LaoQR' : supplyPaymentProviders[market].title);
 export function parseAmount(s: string) {
   const value = Number(s);
   return /^\d+$/.test(s) && positive(value) ? value : undefined;
@@ -83,7 +88,10 @@ export function post(state: DemoState, who: Identity, action: Action): DemoState
       action.amount > total
     )
       return state;
-    next = { ...book, entries: [{ kind: action.type, id, at, amount: action.amount }, ...book.entries] };
+    next = {
+      ...book,
+      entries: [{ kind: action.type, id, at, amount: action.amount, source: action.source }, ...book.entries],
+    };
   }
   return { ...state, prepaidByMarket: { ...state.prepaidByMarket, [who.market]: next } };
 }

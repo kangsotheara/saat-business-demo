@@ -1,9 +1,25 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { ArrowDownLeft, ArrowUpRight, Check, Clock3, Plus, QrCode, ReceiptText, WalletCards } from 'lucide-react';
+import { activePlans, renewal, saleFees, saleCharge } from './fee-plans';
+import type { Market } from './models';
+import {
+  Banknote,
+  ChartNoAxesColumn,
+  ChevronDown,
+  RadioTower,
+  CalendarDays,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Check,
+  Clock3,
+  Plus,
+  QrCode,
+  ReceiptText,
+  WalletCards,
+} from 'lucide-react';
 import { useApp } from './context';
 import { formatMoney } from './data';
-import { displaySync } from './i18n';
+import { displayDay, displaySync } from './i18n';
 import {
   balanceOf,
   currency,
@@ -14,7 +30,7 @@ import {
   prepaidFor,
   presets,
   provider,
-  type Charge,
+  type Prepaid,
 } from './prepaid';
 import './prepaid.css';
 
@@ -24,31 +40,28 @@ export function PrepaidCard({ compact = false }: { compact?: boolean }) {
   const code = currency(book.market);
   const amount = formatMoney(balanceOf(book), code);
   const pending = book.pending && expires(book.pending) > Date.now();
-  const content = (
-    <>
+  return (
+    <div className={'pp-card' + (compact ? ' pp-mini' : '')}>
       <div className="pp-head">
         <WalletCards size={19} />
         {t('prepaid')}
         <span>{code}</span>
       </div>
       <div className="pp-sum">
-        <strong>{amount}</strong>
-        {compact && (
-          <span>
-            {pending ? <QrCode size={16} /> : <Plus size={16} />}
-            {t(pending ? 'feeResume' : 'topUp')}
-          </span>
+        {compact ? (
+          <button className="pp-open" onClick={() => go('prepaid')} aria-label={t('prepaid') + ' · ' + amount}>
+            <strong>{amount}</strong>
+          </button>
+        ) : (
+          <strong>{amount}</strong>
         )}
+        <button className="pp-add" onClick={() => go('prepaid/top-up')}>
+          {pending ? <QrCode size={16} /> : <Plus size={16} />}
+          {t(pending ? 'feeResume' : 'topUp')}
+        </button>
       </div>
       {!compact && <p>{t('feeUse')}</p>}
-    </>
-  );
-  return compact ? (
-    <button className="pp-card pp-mini" onClick={() => go('prepaid')}>
-      {content}
-    </button>
-  ) : (
-    <div className="pp-card">{content}</div>
+    </div>
   );
 }
 
@@ -74,45 +87,226 @@ function Amount({ value, onChange }: { value: string; onChange: (s: string) => v
   );
 }
 
-function FeeTest() {
-  const { state, set, t, toast } = useApp();
-  const [kind, choose] = useState<Charge>('transactionFee');
-  const [raw, input] = useState('');
-  const [error, fail] = useState('');
-  const book = prepaidFor(state);
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    const amount = parseAmount(raw);
-    if (!amount) return fail('feeValue');
-    if (amount > balanceOf(book)) return fail('feeLow');
-    const action = {
-      type: kind,
-      amount,
-      id: 'FEE-' + crypto.randomUUID().slice(0, 12).toUpperCase(),
-      at: Date.now(),
-    };
-    set((old) => post(old, book, action));
-    input('');
-    fail('');
-    toast(t('feeCharged'));
+function Billing() {
+  const { state, t, lang, all, today, go, set, toast } = useApp();
+  const book = prepaidFor(state),
+    balance = balanceOf(book);
+  const [log, select] = useState(false);
+  const plans = activePlans(state, all.machines, today);
+  const fees = saleFees(book, all.machines, all.transactions, today);
+  const money = (n: number) => formatMoney(n, currency(book.market));
+  const first = plans[0];
+  const gap = first ? first.amount - balance : 0;
+  function topUp(n: number) {
+    go('prepaid/top-up' + (n > 0 ? '?amount=' + n : ''));
+  }
+  function deduction(action: ReturnType<typeof renewal> | ReturnType<typeof saleCharge>) {
+    if (!action)
+      return (
+        <p className="pp-paid">
+          <Check size={15} />
+          {t('planPaid')}
+        </p>
+      );
+    const short = action.amount - balance;
+    return short > 0 ? (
+      <button className="secondary full" onClick={() => topUp(short)}>
+        {t('topUp')} · {money(short)}
+      </button>
+    ) : (
+      <button
+        className="secondary full"
+        onClick={() => {
+          const charge = { ...action, at: Date.now() };
+          set((old) => post(old, book, charge));
+          toast(t('feeCharged') + ' · ' + money(action.amount));
+        }}
+      >
+        {t(action.type === 'transactionFee' ? 'feeCharge' : 'planRenew')} · {money(action.amount)}
+      </button>
+    );
   }
   return (
-    <details className="card pp-test">
-      <summary>{t('feeTry')}</summary>
-      <form onSubmit={submit} onChange={() => fail('')}>
-        <div className="pp-types">
-          {(['transactionFee', 'subscriptionFee'] as const).map((v) => (
-            <label key={v}>
-              <input type="radio" name="fee" checked={kind === v} onChange={() => choose(v)} />
-              {t(v)}
-            </label>
-          ))}
-        </div>
-        <Amount value={raw} onChange={input} />
-        {error && <p role="alert">{t(error)}</p>}
-        <button className="secondary full">{t('feeCharge')}</button>
-      </form>
-    </details>
+    <div className="pp-page">
+      <PrepaidCard />
+      <div className="pp-tabs">
+        {['feeService', 'feeHistory'].map((name, i) => (
+          <button key={name} aria-pressed={log === !!i} onClick={() => select(!!i)}>
+            {t(name)}
+          </button>
+        ))}
+      </div>
+      {log ? (
+        <History />
+      ) : (
+        <>
+          <section className="pp-section">
+            <div className="pp-section-title">
+              <h2>{t('mySubscriptions')}</h2>
+              <small>{t('demoRates')}</small>
+            </div>
+            {plans.length === 0 ? (
+              <div className="card pp-empty">{t('planEmpty')}</div>
+            ) : (
+              <div className="card pp-box">
+                {plans.map((p) => {
+                  const reports = p.key === 'reports';
+                  return (
+                    <details key={p.key}>
+                      <summary>
+                        <i className={reports ? 'pp-blue' : 'pp-purple'}>
+                          {reports ? <ChartNoAxesColumn size={20} /> : <RadioTower size={20} />}
+                        </i>
+                        <div className="pp-lines">
+                          <div>
+                            <strong>{t(reports ? 'planReports' : 'planMonitor')}</strong>
+                            <b>{money(p.amount)}</b>
+                          </div>
+                          <div>
+                            <span>{p.scope}</span>
+                            <em>{t(p.cycle === 'monthly' ? 'planMonthly' : 'planYearly')}</em>
+                          </div>
+                          <small>
+                            <CalendarDays size={13} />
+                            {t('planNext')} · {displayDay(lang, p.due, true)}
+                          </small>
+                        </div>
+                        <ChevronDown size={15} />
+                      </summary>
+                      <div className="pp-expanded">
+                        <strong>
+                          {t(reports ? 'feeAccount' : 'machine')} · {p.scope}
+                        </strong>
+                        <p>{t('feeFixed')}</p>
+                        {deduction(renewal(p, Date.now()))}
+                      </div>
+                    </details>
+                  );
+                })}
+                {gap > 0 ? (
+                  <button className="pp-short" onClick={() => topUp(gap)}>
+                    <CalendarDays size={17} />
+                    <span>{t('feeShort')}</span>
+                    <strong>+{money(gap)}</strong>
+                  </button>
+                ) : (
+                  <p className="pp-covered">
+                    <Check size={17} />
+                    {t('feeReady')}
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+          <section className="pp-section">
+            <div className="pp-section-title">
+              <h2>{t('feeSales')}</h2>
+              <small>{t('demoRates')}</small>
+            </div>
+            <p className="pp-hint">{t('feeExplain')}</p>
+            <div className="card pp-box">
+              {fees.map((f) => (
+                <details key={f.method}>
+                  <summary>
+                    <i className={f.method === 'cash' ? 'pp-green' : 'pp-blue'}>
+                      {f.method === 'cash' ? <Banknote size={20} /> : <QrCode size={20} />}
+                    </i>
+                    <div className="pp-lines">
+                      <div>
+                        <strong>{t(f.method)}</strong>
+                        <b>{money(f.estimate)}</b>
+                      </div>
+                      <div>
+                        <span>
+                          {f.count} × {money(f.amount)} {t('feeEach')}
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronDown size={15} />
+                  </summary>
+                  <div className="pp-expanded">
+                    {f.sample ? (
+                      <>
+                        <strong>
+                          {t('feeSample')} · {f.sample.machineId}
+                        </strong>
+                        <p>
+                          {f.sample.id} · {formatMoney(f.sample.gross, f.sample.currency)} ·{' '}
+                          {f.sample.time.slice(0, 5)}
+                        </p>
+                        {deduction(saleCharge(book.market, f.sample, Date.now()))}
+                      </>
+                    ) : (
+                      <p>{t('noFeeSale')}</p>
+                    )}
+                  </div>
+                </details>
+              ))}
+              <div className="pp-estimate">
+                <span>{t('feeEstimate')}</span>
+                <strong>{money(fees[0].estimate + fees[1].estimate)}</strong>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Rail({ market }: { market: Market }) {
+  return (
+    <strong className={'pp-rail pp-rail-' + market} aria-label={provider(market)}>
+      {market === 'KH' ? (
+        'KHQR'
+      ) : market === 'VN' ? (
+        <>
+          <span>Viet</span>QR
+        </>
+      ) : (
+        <>
+          Lao<span>QR</span>
+        </>
+      )}
+    </strong>
+  );
+}
+
+function PaymentSlip({ pending, market }: { pending: NonNullable<Prepaid['pending']>; market: Market }) {
+  const { t } = useApp();
+  const code = currency(market);
+  const amount = formatMoney(pending.amount, code).split(' ')[0];
+  const heading = (
+    <div className="pp-merchant">
+      <span>
+        {t('feePayee')} · <b>SAAT</b>
+      </span>
+      <strong>
+        {amount} <small>{code}</small>
+      </strong>
+    </div>
+  );
+  return (
+    <div className={'pp-slip pp-slip-' + market}>
+      <div className="pp-mast">
+        <Rail market={market} />
+      </div>
+      {market === 'KH' && heading}
+      <div className="pp-qr">
+        <QRCodeSVG
+          value={demoPayload(market, pending)}
+          title={provider(market) + ' · SAAT · ' + t('feeDemo')}
+          size={250}
+          marginSize={4}
+          level="H"
+          fgColor={market === 'KH' ? '#090909' : '#102552'}
+        />
+        <span className="pp-seal" aria-hidden="true">
+          {market === 'KH' ? '៛' : <Rail market={market} />}
+        </span>
+      </div>
+      {market !== 'KH' && heading}
+    </div>
   );
 }
 
@@ -131,6 +325,7 @@ function History() {
       ) : (
         <div className="card grouped">
           {entries.slice(0, limit).map((row) => {
+            const source = row.source;
             const credit = row.kind === 'topUp';
             return (
               <details key={row.id}>
@@ -138,6 +333,13 @@ function History() {
                   <i>{credit ? <ArrowDownLeft size={17} /> : <ArrowUpRight size={17} />}</i>
                   <span>
                     <strong>{t(row.kind)}</strong>
+                    {source && (
+                      <small>
+                        {source.type === 'plan'
+                          ? t(source.key === 'reports' ? 'planReports' : 'planMonitor')
+                          : t(source.method) + ' · ' + source.machine}
+                      </small>
+                    )}
                     <small>{displaySync(lang, new Date(row.at).toISOString(), false, true)}</small>
                   </span>
                   <b>
@@ -146,6 +348,19 @@ function History() {
                   </b>
                 </summary>
                 <p>
+                  {source?.type === 'plan' && (
+                    <>
+                      {source.scope} · {t(source.cycle === 'yearly' ? 'planYearly' : 'planMonthly')} ·{' '}
+                      {displayDay(lang, source.due, true)}
+                      <br />
+                    </>
+                  )}
+                  {source?.type === 'sale' && (
+                    <>
+                      {t(source.method)} · {source.receipt}
+                      <br />
+                    </>
+                  )}
                   {credit ? provider(market) + ' · ' : ''}SAAT · {t('paymentId')} <strong>{row.id}</strong>
                 </p>
               </details>
@@ -162,17 +377,17 @@ function History() {
   );
 }
 
-export default function PrepaidScreen() {
-  const { state, t, set } = useApp();
+export default function PrepaidScreen({ topUp, query }: { topUp: boolean; query: string }) {
+  return topUp ? <TopUp query={query} /> : <Billing />;
+}
+function TopUp({ query }: { query: string }) {
+  const { state, t, set, go, toast } = useApp();
   const book = prepaidFor(state);
   const { pending, market } = book;
-  const code = currency(market),
-    network = provider(market);
-  const [raw, input] = useState('');
+  const code = currency(market);
+  const [raw, input] = useState(() => String(parseAmount(new URLSearchParams(query).get('amount') ?? '') ?? ''));
   const [invalid, fail] = useState(false);
   const [time, tick] = useState(Date.now);
-  const [receipt, show] = useState('');
-  const completed = book.entries.find((x) => x.id === receipt && x.kind === 'topUp');
   const seconds = pending ? Math.max(0, Math.ceil((expires(pending) - time) / 1000)) : 0;
   useEffect(() => {
     if (!pending || !seconds) return;
@@ -191,7 +406,6 @@ export default function PrepaidScreen() {
     };
     set((old) => post(old, book, action));
     tick(action.at);
-    show('');
     fail(false);
   }
   function finish(type: 'confirm' | 'cancel') {
@@ -202,47 +416,28 @@ export default function PrepaidScreen() {
     tick(at);
     if (type === 'confirm' && at < expires(pending)) {
       input('');
-      show(id);
+      toast(t('feeAdded') + ' · +' + formatMoney(pending.amount, code));
+      if (window.history.state?.previous?.split('/').at(-1) === 'prepaid') window.history.back();
+      else go('prepaid', { replace: true });
     } else {
       input(String(pending.amount));
-      show('');
     }
   }
   const edit = (s: string) => {
     input(s);
     fail(false);
-    show('');
   };
   return (
     <div className="pp-page">
-      <PrepaidCard />
-      {completed && (
-        <div className="pp-success" role="status">
-          <Check size={18} />
-          {t('feeAdded')} · +{formatMoney(completed.amount, code)}
-        </div>
-      )}
       {pending && seconds > 0 ? (
         <section className="card pp-pay">
           <div className="pp-provider">
-            <strong>{network}</strong>
             <span>
               <Clock3 size={15} />
               {t('feeStatus')} · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
             </span>
           </div>
-          <div className="pp-payee">
-            {t('feePayee')} · <b>SAAT</b>
-          </div>
-          <strong className="pp-total">{formatMoney(pending.amount, code)}</strong>
-          <QRCodeSVG
-            value={demoPayload(market, pending)}
-            title={network + ' · SAAT · ' + t('feeDemo')}
-            size={216}
-            marginSize={4}
-            level="M"
-            fgColor="#092b3d"
-          />
+          <PaymentSlip market={market} pending={pending} />
           <small>
             {t('paymentId')} · {pending.id}
           </small>
@@ -258,10 +453,7 @@ export default function PrepaidScreen() {
         <form className="card pp-form" onSubmit={start}>
           <div className="pp-provider">
             <h2>{t('topUp')}</h2>
-            <span>
-              <QrCode size={16} />
-              {network}
-            </span>
+            <Rail market={market} />
           </div>
           {pending && <p role="alert">{t('feeExpired')}</p>}
           <Amount value={raw} onChange={edit} />
@@ -284,8 +476,6 @@ export default function PrepaidScreen() {
           <small>{t('feeDemo')}</small>
         </form>
       )}
-      <History />
-      {!seconds && <FeeTest />}
     </div>
   );
 }

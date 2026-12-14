@@ -42,7 +42,7 @@ The following links point to the earlier machine demo for reference. Use this re
 | --- | --- | --- | --- |
 | [Cambodia](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=KH) | Khmer or English | Reports tab, KHR and USD independently | Prepaid balance in KHR via KHQR, separate Sales payouts and cash |
 | [Vietnam](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=VN) | Vietnamese or English | Reports tab, VND, sample tax reports | Prepaid balance in VND via VietQR, sales paid directly to owner bank |
-| [Laos](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=LA) | Lao or English | Reports tab, LAK | Prepaid balance in LAK via Lao QR, separate Sales payouts |
+| [Laos](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=LA) | Lao or English | Reports tab, LAK | Prepaid balance in LAK via LaoQR, separate Sales payouts |
 
 Keep the tax entry exclusive to Vietnam. The tax screen is a sample export for review. The demo makes no filings. Keep currency selection for reports separate from machine price configuration and supply checkout. In a production app, the server should determine the active business and available countries.
 
@@ -86,6 +86,8 @@ For live payments, verify provider events on the server and deduplicate by event
 ## Proposed prepaid integration
 
 1. Read the authenticated owner's market account and paginated entries from `GET /v1/me/prepaid`. Scope the currency to KHR, LAK or VND. Keep this account separate from machine sales, bank payouts and supply orders.
-2. Create a short-lived top-up using `POST /v1/me/prepaid/top-ups` with a positive whole amount and an idempotency key. Resolve the verified SAAT merchant on the server. Return a reference, provider QR, amount, currency and expiry. Use KHQR, Lao QR or VietQR for the respective country.
+2. Create a short-lived top-up using `POST /v1/me/prepaid/top-ups` with a positive whole amount and an idempotency key. Resolve the verified SAAT merchant on the server. Return a reference, provider QR, amount, currency and expiry. Use KHQR, LaoQR or VietQR for the respective country.
 3. Read payment status by reference. Verify the provider event and match recipient, account, market, reference, currency and amount. Post a single immutable credit atomically with the verified payment. Reconcile late or mismatched events before any adjustment.
 4. Bill transaction fees by unique event and subscription fees by unique account, plan and period. Apply approved rates server-side. Check available credit atomically and handle insufficient funds without an overdraft. The owner client cannot issue charges or mark a top-up paid. Preserve an audit trail for reversals.
+5. Return active service contracts with stable subscription ID, product name, covered business or machine ID and label, billing cycle, amount, currency and next renewal date. Use the subscription ID and billing period to distinguish two machines on the same product. Return any renewal shortfall using the current balance.
+6. Summarize eligible purchases by local business date and payment method. Include cash receipts and confirmed digital sales from owned machines. Return counts, applied rates and fee totals separately from posted debits. Include the source receipt and machine or the subscription and period on each fee entry. The example prices and products in the demo do not define commercial terms.

@@ -1,5 +1,5 @@
 # SAAT Business Super
-SAAT Business Super 3.11 is a mobile React and TypeScript prototype. Owners manage multiple businesses with mixed equipment, branches and shared locations. All account records are fictional.
+SAAT Business Super 3.12 is a mobile React and TypeScript prototype. Owners manage multiple businesses with mixed equipment, branches and shared locations. All account records are fictional.
 
 [Open SAAT Business](https://kangsotheara.github.io/saat-business-demo/) · [Review the released source](https://github.com/kangsotheara/saat-business-demo/tree/source)
 
@@ -18,10 +18,15 @@ The original PNGs remain unchanged. Run `bash tools/export-brand.sh` with ImageM
 
 ### Prepaid balance
 
-Open **Profile → Prepaid balance** or **Business Store → Tools**. The balance starts at zero per account and country, across all businesses. Choose a preset or enter a whole amount. Generate a demo QR addressed to SAAT and simulate payment to credit it once. Open History to see the reference. Use **Test a fee deduction** to simulate a transaction fee or subscription fee with a sample amount. This demo sets no live fee rates.
+Open **Profile → Prepaid balance** or **Business Store → Tools**. The balance starts at zero per account and country, across all businesses. Billing shows two kinds of fees.
+
+* **My subscriptions** lists the service, business or machine, amount, monthly or yearly cycle and next renewal. The demo offers a top-up for any shortfall on the next renewal.
+* **Transaction fees** shows today’s cash and digital purchases separately. Each row shows the purchase count, sample price per sale and estimated fees. These estimates do not reduce the balance.
+
+Choose **Top up** and enter a whole amount. Generate a demo QR addressed to SAAT and simulate payment to credit it once. Expand a plan or payment method to simulate a renewal or a single sale fee. **Balance history** shows posted amounts and references. Services and prices are illustrative.
 
 * [Cambodia · KHQR · KHR](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=KH&lang=en#/prepaid) uses KHR even if the owner views USD sales.
-* [Laos · Lao QR · LAK](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=LA&lang=en#/prepaid)
+* [Laos · LaoQR · LAK](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=LA&lang=en#/prepaid)
 * [Vietnam · VietQR · VND](https://kangsotheara.github.io/saat-business-demo/?trial=1&market=VN&lang=en#/prepaid)
 
 Demo codes are non-payable, expire after five minutes and contain no bank details. Regular sessions save activity in the browser. Trial links reset on reload. Sales payouts, bank transfers, supply orders and machine revenue are separate from prepaid credit.

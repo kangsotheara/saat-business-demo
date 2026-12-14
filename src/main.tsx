@@ -80,7 +80,7 @@ function page(path:string, market: Market):Screen {
     locations: { title:'locations',content:<LocationMap/>,back:'machines' },
     analytics: { title:'reportsTab',content:<Reports query={query}/>,back:market === 'LA' || query ? 'home' : undefined },
     scan: { title:'scan',content:<Scan/> },
-    prepaid: { title:'prepaid',content:<PrepaidScreen/>,back:'profile' },
+    prepaid: { title:part==='top-up'?'topUp':'prepaid',content:<PrepaidScreen topUp={part==='top-up'} query={query}/>,back:part==='top-up'?'prepaid':'profile' },
     payouts: { title:'payouts',content:<WalletScreen/>,back:'profile' },
     ledger: { title:'ledger',content:<Ledger view={part} id={tail} query={query}/>,
       back:part==='machine' ? 'machine/'+tail : part==='report' ? 'analytics?' + query : part==='wallet' ? 'payouts' : ledgerBack },
