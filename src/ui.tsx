@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Activity, ArrowDown, ArrowUpRight, Bell, Building2, Check, ChevronRight, CircleAlert,
   CreditCard, Droplet, Headphones, House, LayoutGrid, MapPin, Package, QrCode, ReceiptText,
@@ -46,15 +46,32 @@ export function Badge({ code }: { code: string }) {
   const { t } = useApp();
   return <span className={'badge ' + code}><span aria-hidden="true" />{t(code)}</span>;
 }
-export function FilterBar({ value, options, onChange }: { value: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {
-  return <div className="filter-bar">{options.map(option => <button key={option.value} className={value === option.value ? 'selected' : ''} aria-pressed={value === option.value} onClick={() => onChange(option.value)}>{option.label}</button>)}</div>;
+export function FilterBar({ value, options, onChange, label }: { label?: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {
+  const { t } = useApp();
+  const track = useRef<HTMLDivElement>(null);
+  const scrollable = options.length > 4;
+  useLayoutEffect(() => {
+    const bar = track.current;
+    if (!scrollable || !bar) return;
+    const selected = bar.querySelector('button[aria-pressed=true]');
+    if (!selected) return;
+    const rect = selected.getBoundingClientRect();
+    const bounds = bar.getBoundingClientRect();
+    if (rect.left < bounds.left + 4) bar.scrollLeft += rect.left - bounds.left - 4;
+    else if (rect.right > bounds.right - 4) bar.scrollLeft += rect.right - bounds.right + 4;
+  }, [scrollable, value]);
+  return <div ref={track} role="group" aria-label={label ?? t('filters')}
+    className={'segmented-tabs filter-bar' + (scrollable ? ' segmented-tabs--scroll' : '')}>
+    {options.map(option => <button type="button" key={option.value}
+      aria-pressed={value === option.value} onClick={() => onChange(option.value)}>{option.label}</button>)}
+  </div>;
 }
 export function CurrencyPicker({ value, onChange }: { value?: Currency; onChange?: (currency: Currency) => void } = {}) {
   const { state, set, t } = useApp();
   const currencies: readonly Currency[] = markets[state.market].currencies;
   const currency = value ?? state.currency;
   if (currencies.length === 1) return <span className="currency currency-single" aria-label={t('currency') + ' ' + currency}>{currency}</span>;
-  return <div className="currency" role="group" aria-label={t('currency')}>{currencies.map(item =>
+  return <div className="currency segmented-tabs" role="group" aria-label={t('currency')}>{currencies.map(item =>
     <button type="button" key={item} aria-pressed={currency === item} className={currency === item ? 'selected' : ''}
       onClick={() => onChange ? onChange(item) : set(old => ({ ...old, currency: item }))}>{item}</button>)}</div>;
 }

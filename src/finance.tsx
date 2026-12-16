@@ -1,6 +1,9 @@
+import './receipt-history.css';
 import { asset } from './assets';
-import { useState, type FormEvent } from 'react';
-import { ArrowDownLeft, Landmark, MinusCircle, Send, WalletCards } from 'lucide-react';
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
+import { ArrowDownLeft, CalendarDays, ChartNoAxesColumn, Check, Copy, CreditCard, Landmark, MinusCircle, Send, WalletCards } from 'lucide-react';
+import { machineCategory } from './fleet';
+import { categoryIcons } from './machine-icons';
 import { useScreenState } from './screen-state';
 import { readReportScope, reportDates, reportItem, reportKindLabel, reportPath, reportPayment, reportRows, searchReceipts } from './business-report';
 import { useApp } from './context';
@@ -52,11 +55,48 @@ export function WalletScreen() {
   </>;
 }
 
+const receiptPageSize = 20;
+
+// Observe the app's scrolling pane. Recheck after each page in case the pane is still underfilled.
+function ReceiptPageEnd({ limit, onNext }: { limit: number; onNext: () => void }) {
+  const marker = useRef<HTMLDivElement>(null);
+  const advance = useEffectEvent(onNext);
+  useEffect(() => {
+    const element = marker.current;
+    if (!element) return;
+    const root = element.closest('main');
+    if (!root) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      const check = () => {
+        if (element.getBoundingClientRect().top <= root.getBoundingClientRect().bottom + 280) advance();
+      };
+      check();
+      root.addEventListener('scroll', check, { passive: true });
+      window.addEventListener('resize', check);
+      return () => {
+        root.removeEventListener('scroll', check);
+        window.removeEventListener('resize', check);
+      };
+    }
+    let active = true;
+    const observer = new IntersectionObserver(entries => {
+      if (active && entries.some(entry => entry.isIntersecting)) {
+        active = false;
+        observer.disconnect();
+        advance();
+      }
+    }, { root, rootMargin: '0px 0px 280px' });
+    observer.observe(element);
+    return () => { active = false; observer.disconnect(); };
+  }, [limit]);
+  return <div className="receipt-page-end" ref={marker} aria-hidden="true"/>;
+}
+
 export function Ledger({ view, id, query = '' }: { view?: string; id?: string; query?: string }) {
-  const { data, today, t, state, lang, set } = useApp();
+  const { data, today, t, state, lang, set, go } = useApp();
   const machine = data.machines.find(item => item.id===id);
   const [payment, setPayment] = useScreenState<PaymentFilter>('method', view === 'wallet' ? 'digital' : reportPayment(query, state.market));
-  const [limit, setLimit] = useScreenState('limit', 20);
+  const [limit, setLimit] = useScreenState('limit', receiptPageSize);
   const [search, setSearch] = useScreenState('receipt', '');
   const scope = view === 'report' ? readReportScope(query, state.market, state.currency, today) : undefined;
   const dates = scope && reportDates(scope, today);
@@ -75,36 +115,50 @@ export function Ledger({ view, id, query = '' }: { view?: string; id?: string; q
       (!walletLedger || row.payment === 'digital'));
   const rows = searchReceipts(history.filter(row => (!item || row.itemName === item) && (view !== 'today' || row.day === today) && (payment === 'all' || row.payment === payment)), search);
   const sums = total(rows);
+  const methods = !walletLedger && <FilterBar label={t('payment')}
+    options={paymentFilters.map(value => ({ value, label: t(machine && value === 'all' ? 'allSales' : value) }))}
+    value={payment} onChange={value => {
+      const next = paymentFilters.find(method => method === value);
+      if (next && next !== payment) { setPayment(next); setLimit(receiptPageSize); }
+    }}/>;
   return <>
-    <div className="card pad stack compact">
+    {scope && dates ? <>
+      <section className="receipt-summary" aria-label={t('gross')}>
+        <div className="receipt-summary-top">
+          <div>{t('gross')} <span>{currency}</span></div>
+          <button type="button" onClick={() => go(reportPath(scope))}>
+            <ChartNoAxesColumn size={17} aria-hidden="true"/>{t('reportsTab')}
+          </button>
+        </div>
+        <strong className="receipt-total">{formatMoney(sums.gross, currency)}</strong>
+        <div className="receipt-period">
+          <CalendarDays size={16} aria-hidden="true"/>
+          <span>{displayDay(lang, dates[0], true)}{dates[0] !== dates[1] && ' – ' + displayDay(lang, dates[1], true)}</span>
+        </div>
+        <div className="report-filter-tags">
+          {scope.kind !== 'all' && <span>{reportKindLabel(scope.kind, t)}</span>}
+          {scope.location !== 'all' && <span><LocationName id={scope.location}/></span>}
+          {scope.machine !== 'all' && <span>{scope.machine}</span>}
+          {item && <span>{item}</span>}
+        </div>
+      </section>
+      <div className="receipt-methods">{methods}</div>
+    </> : <div className="card pad stack compact">
       <div className="toolbar"><strong>{machine ? <MachineName machine={machine}/> : formatMoney(walletLedger ? sums.owner : sums.gross, currency)}</strong>
-        {scope ? <span className="currency currency-single">{currency}</span> : !machine && <CurrencyPicker onChange={next => {
+        {!machine && <CurrencyPicker onChange={next => {
           set(old => ({ ...old, currency: next }));
-          setLimit(20);
+          setLimit(receiptPageSize);
         }}/>}</div>
       {!machine && <span className="section-note">{t(walletLedger ? 'digitalEarnings' : 'gross')}</span>}
-      {scope && dates && <div className="toolbar">
-        <span className="section-note">{displayDay(lang, dates[0], true)}{dates[0] !== dates[1] && ' – ' + displayDay(lang, dates[1], true)}</span>
-        <LinkButton label={t('reportsTab')} to={reportPath(scope)}/>
-      </div>}
-      {scope && <div className="report-filter-tags">
-        {scope.kind !== 'all' && <span>{reportKindLabel(scope.kind, t)}</span>}
-        {scope.location !== 'all' && <span><LocationName id={scope.location}/></span>}
-        {scope.machine !== 'all' && <span>{scope.machine}</span>}
-        {item && <span>{item}</span>}
-      </div>}
-      {!walletLedger && <FilterBar options={paymentFilters.map(value => ({ value, label: t(machine && value === 'all' ? 'allSales' : value) }))} value={payment} onChange={value => {
-        const next = paymentFilters.find(method => method === value);
-        if (next) { setPayment(next); setLimit(20); }
-      }}/>}
-    </div>
+      {methods}
+    </div>}
     {machine && <MonthlyMachineChart machine={machine} rows={history} payment={payment}/>}
     {machine && ownsMachine(machine) && <MachineReportDownload machine={machine} rows={history}/>}
     <label className="search-field"><Search size={18}/><input type="search" value={search} placeholder={t('receiptSearch')}
-      aria-label={t('receiptSearch')} onChange={event => { setSearch(event.target.value); setLimit(20); }}/></label>
-    <p className="section-note">{rows.length} {t('saleCount')} · {view==='today' ? t('today') : t('history')}</p>
+      aria-label={t('receiptSearch')} onChange={event => { setSearch(event.target.value); setLimit(receiptPageSize); }}/></label>
+    <p className="section-note" role="status">{rows.length} {t('saleCount')} · {view==='today' ? t('today') : t('history')}</p>
     {rows.length ? <div className="card grouped">{rows.slice(0,limit).map(row=><TransactionRow row={row} key={row.id} earnings={walletLedger}/>)}</div> : <Empty/>}
-    {limit<rows.length && <button className="secondary full" onClick={()=>setLimit(limit+20)}>{t('more')}</button>}
+    {limit < rows.length && <ReceiptPageEnd limit={limit} onNext={() => setLimit(limit + receiptPageSize)}/>}
   </>;
 }
 export function TransactionDetail({ id }: { id: string }) {
@@ -114,11 +168,62 @@ export function TransactionDetail({ id }: { id: string }) {
   const machine = data.machines.find(item=>item.id===row.machineId);
   if (!machine || !canManageMachine(machine)) return <Empty message={t('machineAccessRestricted')}/>;
   const wallet = markets[state.market].wallet;
+  const MachineIcon = categoryIcons[machineCategory(machine)];
+  const PaymentIcon = row.payment === 'cash' ? Wallet : CreditCard;
+  async function copyReference(reference: string) {
+    try {
+      await navigator.clipboard.writeText(reference);
+      toast(t('copied'));
+    } catch {
+      toast(reference);
+    }
+  }
   return <>
-    <div className="card pad center receipt-head"><IconTile icon={ReceiptText} color="mint"/><h2>{formatMoney(row.gross,row.currency)}</h2><p>{t('gross')} · {t('recorded')}</p></div>
-    <div className="card pad"><DataList entries={[[t('paymentId'),row.id],[t('date'),displayDay(lang,row.day)+' · '+row.time],[t('machine'),<><MachineName machine={machine}/> · {row.machineId}</>],[t('payment'),t(row.payment)],...(row.itemName ? [[t('menuItem'), row.itemName] as [string, string]] : []),...(wallet && ownsMachine(machine) ? [[t('earnings'),formatMoney(row.owner,row.currency)] as [string,string]] : []),[t('currency'),row.currency],[t('quantity'),row.quantity]]}/></div>
+    <article className="receipt-paper" aria-label={t('receipt')}>
+      <header className="receipt-banner">
+        <div className="receipt-banner-line">
+          <span><ReceiptText size={18} aria-hidden="true"/>{t('gross')}</span>
+          <span className="receipt-recorded"><Check size={15} aria-hidden="true"/>{t('recorded')}</span>
+        </div>
+        <h2 className="receipt-total">{formatMoney(row.gross, row.currency)}</h2>
+        <div className="receipt-period">
+          <CalendarDays size={16} aria-hidden="true"/>
+          <time dateTime={row.day} aria-label={t('date') + ' ' + displayDay(lang, row.day, true) + ' ' + row.time}>
+            {displayDay(lang, row.day, true)} · {row.time}
+          </time>
+        </div>
+      </header>
+      <div className="receipt-machine">
+        <MachineIcon size={23} aria-hidden="true"/>
+        <div>
+          <span>{t('machine')}</span>
+          <strong><MachineName machine={machine}/></strong>
+          <span>{row.machineId}</span>
+        </div>
+      </div>
+      <dl className="receipt-lines">
+        {row.itemName && <div><dt>{t('menuItem')}</dt><dd>{row.itemName}</dd></div>}
+        <div><dt>{t('quantity')}</dt><dd>{row.quantity}</dd></div>
+        <div><dt>{t('payment')}</dt><dd><PaymentIcon size={16} aria-hidden="true"/>{t(row.payment)}</dd></div>
+        <div><dt>{t('currency')}</dt><dd>{row.currency}</dd></div>
+        {wallet && ownsMachine(machine) && <div className="receipt-earnings">
+          <dt>{t('earnings')}</dt><dd>{formatMoney(row.owner, row.currency)}</dd>
+        </div>}
+      </dl>
+      <div className="receipt-tear" aria-hidden="true"/>
+      <dl className="receipt-lines receipt-reference">
+        <div><dt>{t('paymentId')}</dt><dd>{row.id}</dd></div>
+      </dl>
+    </article>
     {ownsMachine(machine) && !wallet && row.payment === 'digital' && <Notice tone="info">{t('directPaymentDestination')}</Notice>}
-    <div className="split-actions"><button className="secondary" onClick={async()=>{try { await navigator.clipboard.writeText(row.id); toast(t('copied')); } catch { toast(row.id); }}}>{t('copy')}</button><button className="primary" onClick={()=>go('machine/'+row.machineId)}>{t('openMachine')}</button></div>
+    <div className="split-actions receipt-actions">
+      <button type="button" className="secondary" onClick={() => copyReference(row.id)}>
+        <Copy size={17} aria-hidden="true"/>{t('copy')}
+      </button>
+      <button type="button" className="primary" onClick={() => go('machine/' + row.machineId)}>
+        <MachineIcon size={18} aria-hidden="true"/>{t('openMachine')}
+      </button>
+    </div>
   </>;
 }
 

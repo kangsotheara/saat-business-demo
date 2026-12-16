@@ -38,6 +38,7 @@ import { BusinessStore, storeTitle } from './business-store';
 import { preferences, resolveRoute, scopedPath, isUnit } from './workspaces';
 import { storeText } from './store-copy';
 import './business-store.css';
+import './segmented-tabs.css';
 
 const VietnamTaxScreen = lazy(() => import('./vietnam-tax-screen').then(module => ({ default: module.VietnamTaxScreen })));
 const DeveloperPanel = lazy(() => import('./developer-preview-screen').then(module => ({ default: module.DeveloperPanel })));

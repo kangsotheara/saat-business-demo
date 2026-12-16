@@ -90,10 +90,10 @@ export function Machines({ initial = '' }: { initial?: string }) {
       <div className="toolbar">
         <button type="button" className="plain-link" aria-expanded={show} onClick={() => setShow(!show)}><SlidersHorizontal size={16}/>
           {t('filters')}{!!extraFilters && ' (' + extraFilters + ')'}</button>
-        <div className="view-switch">
+        <div className="segmented-tabs view-switch" role="group" aria-label={t('machines')}>
           {(['categories','list','map'] as const).map(mode => {
             const Icon = mode === 'categories' ? Layers : mode === 'list' ? List : MapIcon;
-            return <button key={mode} className={view === mode ? 'selected' : ''} aria-pressed={view === mode} onClick={() => setFilters({ ...filters, view: mode })}><Icon size={16}/>{t(mode)}</button>;
+            return <button type="button" key={mode} aria-pressed={view === mode} onClick={() => setFilters({ ...filters, view: mode })}><Icon size={16}/>{t(mode)}</button>;
           })}
         </div>
       </div>

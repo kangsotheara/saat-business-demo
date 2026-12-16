@@ -259,11 +259,8 @@ button.card.grid3 {
   font-size: 0.81rem;
   flex: 1;
 }
-.summary3 .currency {
+.summary3 .currency-single {
   background: #032c46aa;
-}
-.summary3 .currency button:not(.selected) {
-  color: white;
 }
 .two3 {
   margin-top: -5px;
@@ -501,11 +498,4 @@ button.card.grid3 {
 }
 .units3 button.running span:before {
   background: #3476c2;
-}
-.scope3 + .summary3 .currency button.selected {
-  background: white;
-  color: #086474;
-}
-.summary3 .currency button {
-  border-radius: 8px;
 }

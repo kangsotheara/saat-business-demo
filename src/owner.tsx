@@ -503,9 +503,9 @@ export function Combined() {
           </button>
         </div>
       </section>
-      <div className="shop-tabs two3">
+      <div className="segmented-tabs two3" role="group" aria-label={t('reportPeriod')}>
         {[false, true].map((val) => (
-          <button key={String(val)} aria-pressed={monthly === val} onClick={() => choose(val)}>
+          <button type="button" key={String(val)} aria-pressed={monthly === val} onClick={() => choose(val)}>
             {val ? x('thisMonth') : x('today')}
           </button>
         ))}

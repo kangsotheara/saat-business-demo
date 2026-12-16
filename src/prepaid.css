@@ -295,29 +295,6 @@
 .pp-add:focus-visible {
   outline-color: white;
 }
-.pp-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 4px;
-  border-radius: 14px;
-  background: #e5eef2;
-  gap: 3px;
-}
-.pp-tabs button {
-  border: 0;
-  background: none;
-  color: #436271;
-  min-height: 40px;
-  padding: 6px;
-  font-size: 0.88rem;
-  font-weight: 650;
-  border-radius: 10px;
-}
-.pp-tabs button[aria-pressed='true'] {
-  color: #006578;
-  background: #fff;
-  box-shadow: 0 1px 5px #12384b19;
-}
 .pp-section {
   display: grid;
   gap: 9px;

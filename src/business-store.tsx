@@ -188,9 +188,9 @@ function Catalog({ equipment = false }: { equipment?: boolean }) {
 
   return (
     <>
-      <div className="shop-tabs">
+      <div className="segmented-tabs" role="group" aria-label={l('store')}>
         {(['businesses', 'equipment', 'tools'] as const).map((item) => (
-          <button key={item} aria-pressed={item === tab} onClick={() => select(item)}>
+          <button type="button" key={item} aria-pressed={item === tab} onClick={() => select(item)}>
             {l(item)}
           </button>
         ))}

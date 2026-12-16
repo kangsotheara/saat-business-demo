@@ -174,7 +174,7 @@ export function Reports({ query }: { query: string }) {
             {!wallet && <p className="section-note">{t('directPayments')}</p>}
           </div>
         </Section>
-        <div className="breakdown-switch" role="group" aria-label={t('reportsTab')}>
+        <div className="segmented-tabs breakdown-switch" role="group" aria-label={t('reportsTab')}>
           <button type="button" aria-pressed={!showLocations} onClick={() => setBreakdown('kind')}>{t('type')}</button>
           <button type="button" aria-pressed={showLocations} onClick={() => setBreakdown('site')}>{t('locations')}</button>
         </div>

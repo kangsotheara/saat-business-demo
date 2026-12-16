@@ -39,7 +39,7 @@ export function VendingCoolingSettings({ machine }: { machine: Machine }) {
   return <Section title={t('vendingCooling')}>
     <div className="card pad stack compact">
       <strong>{t(statusLabels[status])}</strong>
-      <div className="filter-bar" role="group" aria-label={t('coolingMode')}>
+      <div className="segmented-tabs filter-bar" role="group" aria-label={t('coolingMode')}>
         {coolingModes.map(mode => <button type="button" key={mode} disabled={offline} aria-pressed={settings.mode === mode}
           className={settings.mode === mode ? 'selected' : ''} onClick={() => {
             if (mode === settings.mode) return;

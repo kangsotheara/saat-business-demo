@@ -99,9 +99,9 @@ export function DeveloperPanel({ path, titleKey, onClose }: { path: string; titl
       <p className="section-note">{label(temporaryDemo ? 'trialHelp' : 'developerHelp')}</p>
       {!temporaryDemo && <a className="plain-link" target="_blank" rel="noopener noreferrer"
         href={'?trial=1&market=' + market + '&lang=' + lang}>{label('trialLink')}</a>}
-      <div className="split-actions">
-        <button type="button" aria-pressed={tab === 'data'} className={tab === 'data' ? 'primary' : 'secondary'} onClick={() => setTab('data')}>{label('developerData')}</button>
-        <button type="button" aria-pressed={tab === 'text'} className={tab === 'text' ? 'primary' : 'secondary'} onClick={() => setTab('text')}>{label('developerText')}</button>
+      <div className="segmented-tabs" role="group" aria-label={label('developerPreview')}>
+        <button type="button" aria-pressed={tab === 'data'} onClick={() => setTab('data')}>{label('developerData')}</button>
+        <button type="button" aria-pressed={tab === 'text'} onClick={() => setTab('text')}>{label('developerText')}</button>
       </div>
       {tab === 'text' ? <PreviewTextEditor path={path} titleKey={titleKey}/> : <>
         <Field label={label('developerDataset')}>

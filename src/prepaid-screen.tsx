@@ -167,9 +167,9 @@ function Billing() {
   return (
     <div className="pp-page">
       <PrepaidCard />
-      <div className="pp-tabs">
+      <div className="segmented-tabs" role="group" aria-label={t('prepaid')}>
         {['feeService', 'feeHistory'].map((name, i) => (
-          <button key={name} aria-pressed={log === !!i} onClick={() => select(!!i)}>
+          <button type="button" key={name} aria-pressed={log === !!i} onClick={() => select(!!i)}>
             {t(name)}
           </button>
         ))}

@@ -27,7 +27,7 @@ function SupplyCurrencyPicker() {
   const { state, t } = useApp();
   const { currency, setCurrency } = useSupplyCurrency();
   const options: readonly Currency[] = markets[state.market].currencies;
-  return <div className="currency" role="group" aria-label={t('currency')}>
+  return <div className={options.length > 1 ? 'currency segmented-tabs' : 'currency'} role="group" aria-label={t('currency')}>
     {options.length === 1 ? <span className="currency-single">{currency}</span> : options.map(value =>
       <button type="button" key={value} aria-pressed={currency === value} className={currency === value ? 'selected' : ''}
         onClick={() => setCurrency(value)}>{value}</button>)}

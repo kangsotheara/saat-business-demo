@@ -34,8 +34,6 @@
 .screen:has(> .reports-view) .pnl3 > .row3 i svg { width: var(--report-icon-size); }
 .reports-view .report-date b { display: inline-flex; align-items: center; gap: 5px; }
 .reports-view .report-date small { display: block; color: var(--muted); font-weight: 500; font-size: .78rem; }
-.reports-view .currency { background: #e3edf1; }
-.reports-view .currency button { min-height: 36px; min-width: 46px; font-size: .81rem; }
 .reports-view .filter-button b {
   position: absolute; top: -5px; right: -4px; color: white; background: #007e9f;
   font-size: .75rem; border-radius: 20px; padding: 2px 6px;
@@ -62,11 +60,13 @@
 .reports-sheet .primary { margin-top: 7px; }
 .reports-view .sales-summary {
   grid-template-columns: minmax(0,1fr); gap: 6px; padding: 13px 18px 16px;
+}
+.reports-view .sales-summary, .receipt-summary, .receipt-paper .receipt-banner {
   position: relative; overflow: hidden; isolation: isolate; border-radius: 19px;
   background: radial-gradient(ellipse at 108% -15%, #0b7077, transparent 66%),
               linear-gradient(120deg, #092d41, #064555);
 }
-.reports-view .sales-summary::before {
+.reports-view .sales-summary::before, .receipt-summary::before, .receipt-paper .receipt-banner::before {
   content: ''; position: absolute; inset: 0; z-index: -1;
   background: repeating-radial-gradient(ellipse 150px 102px at 108% -5%, transparent 0 9px, #86faff1c 10px, transparent 11px);
   mask-image: linear-gradient(230deg, #000, transparent 51%);
@@ -155,13 +155,8 @@
 .reports-view .payment-line { min-height: 56px; font-size: .91rem; overflow-wrap: anywhere; }
 .reports-view .payment-line small, .reports-view .breakdown-content small { font-size: .78rem; }
 .reports-view .breakdown-switch {
-  display: flex; padding: 4px; border-radius: 13px; background: #e4edf2; margin-bottom: -4px;
+  margin-bottom: -4px;
 }
-.reports-view .breakdown-switch button {
-  flex: 1; border: none; border-radius: 10px; background: none; font-size: .85rem; font-weight: 650;
-  padding: 5px; min-height: 39px; overflow-wrap: anywhere; min-width: 0; color: var(--muted);
-}
-.reports-view .breakdown-switch button[aria-pressed=true] { color: #006582; background: white; box-shadow: var(--shadow); }
 .reports-view .breakdown-content { font-size: .92rem; }
 .reports-view .breakdown-group .progress { height: 5px; }
 @media (max-width: 365px) {

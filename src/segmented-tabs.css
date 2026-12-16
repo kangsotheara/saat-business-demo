@@ -1,0 +1,74 @@
+/* Shared by single-selection in-page tabs, filters and view switches. */
+.segmented-tabs {
+  --tab-track: #e4eff2;
+  --tab-ink: #415e6e;
+  --tab-active: #07697a;
+  --tab-hover: #d3e6eb;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--tab-track);
+}
+.segmented-tabs > button[aria-pressed] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 3px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--tab-ink);
+  background: transparent;
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.segmented-tabs > button[aria-pressed=true] {
+  background: var(--tab-active);
+  color: white;
+  box-shadow: 0 2px 4px #0845531a;
+}
+@media (hover: hover) {
+  .segmented-tabs > button[aria-pressed=false]:enabled:hover { background: var(--tab-hover); }
+}
+.segmented-tabs > button[aria-pressed]:disabled { opacity: .5; cursor: default; }
+.segmented-tabs > button[aria-pressed]:focus-visible {
+  outline: 2px solid #007da5;
+  outline-offset: -3px;
+}
+.segmented-tabs > button[aria-pressed=true]:focus-visible { outline-color: white; }
+@media (forced-colors: active) {
+  .segmented-tabs > button[aria-pressed=true] { border: 2px solid Highlight; }
+}
+@media (max-width: 365px) {
+  .segmented-tabs > button[aria-pressed] { font-size: .75rem; }
+}
+
+/* Long groups scroll independently of the screen. */
+.segmented-tabs--scroll {
+  grid-auto-columns: max-content;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: 4px;
+}
+.segmented-tabs--scroll::-webkit-scrollbar { display: none; }
+.segmented-tabs--scroll > button[aria-pressed] { padding-inline: 13px; white-space: nowrap; }
+.segmented-tabs.currency {
+  flex: none;
+  grid-auto-columns: minmax(44px, 1fr);
+  width: max-content;
+}
+.toolbar > .segmented-tabs.filter-bar { flex: 1; }

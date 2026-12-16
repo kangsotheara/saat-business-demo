@@ -14,7 +14,6 @@
 }
 .workspace-line button,
 .store-gear,
-.shop-tabs button,
 .shop-link,
 .store-heading button,
 .trial-ribbon button {
@@ -71,26 +70,6 @@
   font-size: 1.07rem;
   letter-spacing: -0.025em;
   margin: 3px 0 -4px;
-}
-.shop-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 14px;
-  background: #e2ebef;
-}
-.shop-tabs button {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.84rem;
-  color: #4c6374;
-  line-height: 1.35;
-  border-radius: 11px;
-}
-.shop-tabs button[aria-pressed='true'] {
-  background: white;
-  color: #006874;
-  box-shadow: 0 1px 4px #16324c18;
 }
 .shop-intro {
   border: 0;
@@ -525,9 +504,6 @@ html:is([lang='km'], [lang='lo']) .product-cover strong {
   .workspace-line .workspace-add {
     padding-inline: 8px;
     font-size: 0.77rem;
-  }
-  .shop-tabs button {
-    font-size: 0.76rem;
   }
   .shop-intro {
     gap: 10px;
