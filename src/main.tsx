@@ -31,9 +31,11 @@ import { Assistant, BusinessInfo, Help, Language, Preferences, Profile, Scenario
 import { Bell, Building2, Check, CircleAlert, Empty, House, IconTile, UserRound, Wallet } from './ui';
 import './styles.css';
 import './owner-workspace.css';
-import { WorkspaceBar, Combined, Profit } from './owner';
+import { WorkspaceBar, Combined, Profit, MonthlyPerformance, AddExpense } from './owner';
 import { register, expandFleet, markedSales, narrow, unitSites, type Area } from './portfolio';
 import './owner.css';
+import './monthly.css';
+import { words } from './owner-copy';
 import { BusinessStore, storeTitle } from './business-store';
 import { preferences, resolveRoute, scopedPath, isUnit } from './workspaces';
 import { storeText } from './store-copy';
@@ -70,6 +72,12 @@ function page(path:string, market: Market):Screen {
   const [address, query = ''] = path.split('?', 2);
   const [name='', part='', tail=''] = address.split('/');
   const ledgerBack = 'analytics';
+  if (name === 'analytics' && part === 'monthly') {
+    return { title:'result', content:<MonthlyPerformance query={query}/>, back:'analytics' };
+  }
+  if (name === 'analytics' && part === 'expense') {
+    return { title:'expense', content:<AddExpense query={query}/>, back:'analytics/monthly?' + query };
+  }
   const entries: Record<string, Screen> = {
     home: { title:'dashboard', content:<Dashboard/> },
     machines: { title:'machines', content:<Machines initial={part}/>, back: part ? 'home' : undefined },
@@ -323,7 +331,9 @@ function App({entry,logout}:{entry:Entry & {restored?:boolean};logout:(recover?:
   const current = machineRouteAllowed(screenPath, data.machines)
     ? screen : { ...screen, content: <Empty message={t('machineAccessRestricted')}/> };
   const top=['home','overview'].includes(screenPath);
-  const title=store ? storeTitle(section === 'equipment' && !equipmentDetail ? '' : section,lang) : t(current.title);
+  const isExpense = screenAddress === 'analytics/expense';
+  const monthlyPage = screenAddress === 'analytics/monthly' || isExpense;
+  const title=monthlyPage ? words(lang)(current.title) : store ? storeTitle(section === 'equipment' && !equipmentDetail ? '' : section,lang) : t(current.title);
 
   const unread=data.alerts.filter(item=>!state.read.includes(item.id)).length;
   const blocked=state.scenario==='error' && !['profile','scenario','language','preferences','terms','help','support'].includes(path);
@@ -333,7 +343,7 @@ function App({entry,logout}:{entry:Entry & {restored?:boolean};logout:(recover?:
   };
   return <Context.Provider value={{state,lang:state.lang,t,set,data,area,all:allData,site,fleet,sampleOrders:base.orders,sampleTickets:base.tickets,today,operationTime,toast,go,logout}}>
     <div className={'app-stage' + (developerOpen ? ' with-developer' : '')}>
-    <div className={'app-shell'+(screenAddress==='scan'&&!blocked?' uq-shell':'')}>
+    <div className={'app-shell'+(screenAddress==='scan'&&!blocked?' uq-shell':'')+(monthlyPage?' monthly-shell':'')}>
         {(screenAddress!=='scan'||blocked)&&<header className={'app-header '+(top?'home-header':'')}>
           {top ? <><BrandLogo className="app-brand" /><div className="head-copy"><h1>{state.businessName}</h1><span>{state.ownerName||t('defaultName')} · {t(temporaryDemo ? 'trialMode' : 'demo')}</span></div></> :
             <>{current.back&&<button className="icon-button back-button" onClick={back} aria-label={t('back')}><ArrowLeft size={22}/></button>}<div className="head-copy"><h1>{title}</h1></div></>}
@@ -366,13 +376,13 @@ function App({entry,logout}:{entry:Entry & {restored?:boolean};logout:(recover?:
         {screenAddress!=='scan' && temporaryDemo && new URLSearchParams(location.search).has('try') && <div className="trial-ribbon"><span>{t('trialMode')}</span><button onClick={()=>{ window.location.replace(location.pathname+'#/store'); }}>{l('exit')}</button></div>}
         <main ref={scroll} className="screen-scroll">
           <div key={state.market + '/' + site + '/' + (screenAddress === 'analytics' ? workspace : fullPath)} className="screen">
-            {(top || ['machines','analytics'].includes(screenAddress.split('/')[0])) && <WorkspaceBar/>}
-            {screenAddress==='analytics'&&<Profit/>}
+            {(top || screenAddress==='analytics' || screenAddress.split('/')[0]==='machines') && <WorkspaceBar/>}
+            {screenAddress==='analytics'&&<Profit query={screenPath.split('?')[1] ?? ''}/>}
             {blocked?<div className="blank card error-card"><IconTile icon={CircleAlert} color="amber"/><h2>{t('errorTitle')}</h2><p>{t('errorText')}</p><button className="primary" onClick={()=>set(old=>({...old,scenario:'normal'}))}>{t('retry')}</button></div>:
               <Suspense fallback={<div className="skeleton" aria-busy="true" aria-label={t('loading')}><span/><span/><span/></div>}>{current.content}</Suspense>}
           </div>
         </main>
-        {store || (screenAddress==='scan'&&!blocked) ? null : <nav className="bottom-nav"  aria-label={t('dashboard')}>
+        {store || isExpense || (screenAddress==='scan'&&!blocked) ? null : <nav className="bottom-nav"  aria-label={t('dashboard')}>
           {nav.map(item=>{
             const {path:destination,label,icon:Icon} = item;
             const selected=family(screenPath, market)===destination;

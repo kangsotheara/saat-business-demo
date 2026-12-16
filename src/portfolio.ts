@@ -230,6 +230,17 @@ export function forecast(investment: number, daily: number, price: number, expen
   const net = Math.round((gross - expenses) * 100) / 100;
   return { gross, net, months: net > 0 ? Math.ceil(investment / net) : null };
 }
+export function recordedCosts(
+  expenses: Expense[], area: Area, enabled: Unit[], site: string, currency: Currency, period: string,
+) {
+  // General costs appear only when viewing all locations. A branch cost is counted once in either view.
+  return expenses.filter(item =>
+    item.currency === currency && item.day.startsWith(period) &&
+    (area === 'overview' ? enabled.includes(item.unit) : item.unit === area) &&
+    (!site || item.site === site)
+  );
+}
+
 export function moneyInput(currency: Currency, n: number) {
   return Math.round(n * (currency === 'USD' ? 100 : 1));
 }

@@ -19,6 +19,7 @@ import {
 import './setup-plan.css';
 import './reports-screen.css';
 import {
+  Banknote, CalendarDays, ChevronLeft, ReceiptText,
   Calculator,
   ClipboardList,
   Minus,
@@ -68,6 +69,7 @@ import {
   launch,
   locationRecord,
   moneyInput,
+  recordedCosts,
   pathFor,
   register,
   templates,
@@ -78,7 +80,8 @@ import {
   type Template,
   type Device,
 } from './portfolio';
-import type { Machine, Transaction } from './models';
+import { readReportScope } from './business-report';
+import type { Machine, Transaction, Currency } from './models';
 import type { DemoState } from './service';
 import { ownerTransactions } from './machine-access';
 
@@ -451,20 +454,14 @@ export function Recommendation() {
     </button>
   );
 }
-function useIncome(month: string, day?: string) {
+function useIncome(month: string, day?: string, currency?: Currency) {
   const { data, all, state, enabled, area, site, r } = useOwner();
-  const c = state.currency;
+  const c = currency ?? state.currency;
   const match = (d: string) => (day ? d === day : d.startsWith(month));
   const rows = ownerTransactions(data.transactions, all.machines).filter(
     (row) => row.currency === c && match(row.day),
   );
-  const costs = r.expenses.filter(
-    (e) =>
-      e.currency === c &&
-      match(e.day) &&
-      (area === 'overview' ? enabled.includes(e.unit) : e.unit === area) &&
-      (!site || e.site === site),
-  );
+  const costs = recordedCosts(r.expenses, area, enabled, site, c, day ?? month);
   return {
     rows,
     costs,
@@ -586,178 +583,146 @@ export function Combined() {
   }
 }
 
-export function Profit() {
-  const {
-    x,
-    money,
-    state,
-    site,
-    today,
-    r,
-    area,
-    enabled,
-    all: catalog,
-    lang,
-    set,
-    t,
-    title,
-  } = useOwner();
-  const sheet = useRef<HTMLDialogElement>(null);
-  const [add, show] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [month, monthTo] = useState(today.slice(0, 7));
-  const { gross, cost, costs, rows } = useIncome(month);
-  const canEditMonth = month === today.slice(0, 7);
-  const options =
-    area === 'overview'
-      ? enabled.filter((id) => !site || unitSites(r, [id], id, catalog).some((s) => s.id === site))
-      : [area];
-  return (
-    <section className="card pnl3">
-      <button className="row3" type="button" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
-        <i>
-          <Wallet size={20} />
-        </i>
-        <span>
-          <b>{x('result')}</b>
-          <small>
-            {displayMonth(lang, month + '-01')} · {state.currency}
-          </small>
-        </span>
-        <ChevronRight size={19} />
-      </button>
-      <dialog
-        className="reports-sheet performance-sheet"
-        ref={sheet}
-        aria-labelledby="performance-title"
-        onClose={() => { show(false); setSaved(false); }}
-        onClick={(event) => {
-          const dialog = event.currentTarget;
-          if (event.target !== dialog) return;
-          const rect = dialog.getBoundingClientRect();
-          if (event.clientX < rect.left || event.clientX > rect.right ||
-              event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
-        }}
-      >
-        <header className="toolbar">
-          <div>
-            <h2 id="performance-title">{x('result')}</h2>
-            <small>{title(area)} · {site ? <LocationName id={site} /> : x('allSites')}</small>
-          </div>
-          <button className="icon-button" type="button" aria-label={t('closeSplitMessage')}
-            onClick={() => sheet.current?.close()}><X size={20} /></button>
-        </header>
-        <div className="performance-body">
-          <div className="performance-month">
-            <input
-              aria-label={x('result')}
-              type="month"
-              max={today.slice(0, 7)}
-              value={month}
-              onChange={(e) => {
-                if (e.target.value && e.target.value <= today.slice(0, 7)) {
-                  monthTo(e.target.value);
-                  setSaved(false);
-                }
-              }}
-            />
-            <b>{state.currency}</b>
-          </div>
-          <div className="performance-net" aria-live="polite">
-            <span>{x('profit')}</span>
-            <strong>{money(gross - cost)}</strong>
-            <div>
-              <Line name={x('sales')} value={money(gross)} />
-              <Line name={x('expenses')} value={money(cost)} />
-            </div>
-          </div>
-          {area === 'overview' &&
-            enabled.map((id) => (
-              <Line
-                key={id}
-                name={title(id)}
-                value={money(
-                  total(rows.filter((row) => row.unit === id)).gross -
-                    costs.filter((e) => e.unit === id).reduce((a, b) => a + b.amount, 0),
-                )}
-              />
-            ))}
-          {(costs.length > 0 || (canEditMonth && options.length > 0)) && (
-            <div className="performance-expenses">
-              <h3>{x('expenses')}</h3>
-              {canEditMonth && options.length > 0 && (
-                <button className="secondary" type="button" aria-expanded={add}
-                  onClick={() => { show(!add); setSaved(false); }}>
-                  {!add && <Plus size={17} />}
-                  {add ? t('cancel') : x('expense')}
-                </button>
-              )}
-            </div>
-          )}
-          {saved && <div className="performance-saved" role="status">{t('saved')}</div>}
-          {add && canEditMonth && (
-            <form
-              className="stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const form = new FormData(e.currentTarget);
-                const unit = String(form.get('unit'));
-                const note = String(form.get('note')).trim();
-                if (!isUnit(unit) || !note || !options.includes(unit)) return;
-                const amount = moneyInput(state.currency, Number(form.get('amount')));
-                set((old) =>
-                  edit(old, (r) =>
-                    r.expenses.push({
-                      unit,
-                      site: site || null,
-                      day: today,
-                      currency: state.currency,
-                      note,
-                      amount,
-                    }),
-                  ),
-                );
-                show(false);
-                setSaved(true);
-                sheet.current?.querySelector<HTMLElement>('.performance-body')?.scrollTo(0, 0);
-              }}
-            >
-              <Field label={x('business')}>
-                <select name="unit">
-                  {options.map((id) => (
-                    <option key={id} value={id}>
-                      {title(id)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <small>{site ? <LocationName id={site} /> : x('allSites')}</small>
-              <Field label={x('note')}>
-                <input autoFocus required name="note" maxLength={80} pattern=".*\S.*" />
-              </Field>
-              <Field label={x('amount') + ' · ' + state.currency}>
-                <input
-                  required
-                  type="number"
-                  name="amount"
-                  min={state.currency === 'USD' ? 0.01 : 1}
-                  step={state.currency === 'USD' ? 0.01 : 1}
-                  max={1e12}
-                />
-              </Field>
-              <button className="primary">{t('save')}</button>
-            </form>
-          )}
-          {costs.map((e, i) => (
-            <div className="performance-expense" key={i}>
-              <div>{e.note}<small>{title(e.unit)}</small></div>
-              <b>{money(e.amount)}</b>
-            </div>
-          ))}
-        </div>
-      </dialog>
+function useMonthlyScope(query: string) {
+  const app = useOwner();
+  const { state, area, enabled, site, r, all, today } = app;
+  const { currency } = readReportScope(query, state.market, state.currency, today);
+  const options = area === 'overview'
+    ? enabled.filter(id => !site || unitSites(r, [id], id, all).some(s => s.id === site))
+    : [area];
+  return { ...app, currency, options, money: (amount: number) => formatMoney(amount, currency) };
+}
+
+export function Profit({query}: {query: string}) {
+  const { go, x, today, currency, lang } = useMonthlyScope(query);
+  return <section className="card pnl3">
+    <button className="row3" type="button" onClick={() => go('analytics/monthly?currency=' + currency)}>
+      <i><Wallet size={20}/></i>
+      <span><b>{x('result')}</b><small>{displayMonth(lang, today)} · {currency}</small></span>
+      <ChevronRight size={19}/>
+    </button>
+  </section>;
+}
+
+export function MonthlyPerformance({query}: {query: string}) {
+  const { x, t, go, today, title, area, site, enabled, options, lang, money, currency } = useMonthlyScope(query);
+  const current = today.slice(0, 7);
+  const [month, selectMonth] = useScreenState('monthly-period', current);
+  const { gross, cost, costs, rows } = useIncome(month, undefined, currency);
+  const canAdd = month === current && options.length > 0;
+  const monthLabel = displayMonth(lang, month + '-01');
+  function stepMonth(delta: number) {
+    const date = new Date(month + '-01T12:00:00Z');
+    date.setUTCMonth(date.getUTCMonth() + delta);
+    selectMonth(date.toISOString().slice(0, 7));
+  }
+  return <div className="mp-page">
+    <div className="mp-period card">
+      <button type="button" aria-label={x('previousMonth')} disabled={month <= '0001-01'} onClick={() => stepMonth(-1)}><ChevronLeft/></button>
+      <label>
+        <CalendarDays size={18}/>{monthLabel}<ChevronDown size={16}/>
+        <input type="month" aria-label={t('reportPeriod')} value={month} min="0001-01" max={current}
+          onClick={event => {
+            const input = event.currentTarget;
+            if (input.showPicker) { try { input.showPicker(); } catch { /* Native control remains usable in embedded previews. */ } }
+          }}
+          onChange={event => {
+            const value = event.currentTarget.value;
+            if (event.currentTarget.validity.valid && value && value.length === 7 && value <= current) selectMonth(value);
+          }}/>
+      </label>
+      <button type="button" aria-label={x('nextMonth')} disabled={month >= current} onClick={() => stepMonth(1)}><ChevronRight/></button>
+    </div>
+    <section className="mp-summary" aria-label={monthLabel}>
+      <div className="mp-context"><span><Store size={17}/>{title(area)}</span>
+        <span><MapPin size={16}/>{site ? <LocationName id={site}/> : x('allSites')}</span>
+      </div>
+      <div className="mp-balance" aria-live="polite">
+        <span>{x('profit')}</span><strong>{money(gross - cost)}</strong><b>{currency}</b>
+      </div>
+      <div className="mp-stat"><Banknote size={19}/>{x('sales')}<strong>{money(gross)}</strong></div>
+      <div className="mp-stat"><ReceiptText size={19}/>{x('expenses')}<strong>{money(cost)}</strong></div>
     </section>
-  );
+    {area === 'overview' && <section className="mp-by-business card">
+      {enabled.map(id => <Line key={id} name={title(id)} value={money(
+        total(rows.filter(row => row.unit === id)).gross -
+        costs.filter(item => item.unit === id).reduce((sum, item) => sum + item.amount, 0)
+      )}/>)}
+    </section>}
+    <section className="mp-expenses">
+      <div className="mp-heading">
+        <h2>{x('expenses')}{costs.length > 0 && <span>{costs.length}</span>}</h2>
+        {canAdd && <button className="primary" type="button" onClick={() => go('analytics/expense?currency=' + currency)}>
+          <Plus size={18}/>{x('expense')}
+        </button>}
+      </div>
+      {costs.length === 0 ? <div className="mp-empty card">
+        <div className="mp-receipt" aria-hidden="true"><ReceiptText size={42}/></div>
+        <h3>{x('noCosts')}</h3>
+        {canAdd && <p>{x('costHint')}</p>}
+      </div> : <ul className="mp-list card">
+        {costs.slice().reverse().map((item, i) => <li key={costs.length - i}>
+          <i><ReceiptText size={20}/></i>
+          <div><b>{item.note}</b>
+            <small>{displayDay(lang,item.day)} · {area === 'overview' && title(item.unit) + ' · '}
+              {item.site ? <LocationName id={item.site}/> : x('generalCost')}</small>
+          </div>
+          <strong>{money(item.amount)}</strong>
+        </li>)}
+      </ul>}
+    </section>
+  </div>;
+}
+
+export function AddExpense({query}: {query: string}) {
+  const { x, t, go, set, toast, title, options, currency, today, lang, site } = useMonthlyScope(query);
+  const [note, setNote] = useState('');
+  const [value, setValue] = useState('');
+  const submitting = useRef(false);
+  const usd = currency === 'USD';
+  const returnToMonth = () => {
+    if (window.history.state?.previous) window.history.back();
+    else go('analytics/monthly?currency=' + currency, { replace:true });
+  };
+  return <form className="mp-form" onSubmit={event => {
+    event.preventDefault();
+    const unit = new FormData(event.currentTarget).get('unit');
+    if (submitting.current || typeof unit !== 'string' || !isUnit(unit) || !options.includes(unit) || !note.trim()) return;
+    const amount = moneyInput(currency, Number(value));
+    if (!Number.isSafeInteger(amount) || amount <= 0) return;
+    submitting.current = true;
+    set(old => edit(old, draft => draft.expenses.push({
+      unit, site: site || null, day: today, currency, amount, note: note.trim()
+    })));
+    returnToMonth();
+    toast(t('saved'));
+  }}>
+    <div className="mp-entry card">
+      <label className="mp-amount">{x('amount')}
+        <span><input name="amount" required type="number" inputMode={usd ? 'decimal' : 'numeric'}
+          min={usd ? 0.01 : 1} step={usd ? 0.01 : 1} max={1e12} placeholder={usd ? '0.00' : '0'}
+          value={value} onChange={event => setValue(event.target.value)}/><b>{currency}</b></span>
+      </label>
+      <label className="mp-note">{x('note')}
+        <input name="note" required maxLength={80} value={note} placeholder={x('costName')}
+          onChange={event => setNote(event.target.value)}/>
+      </label>
+    </div>
+    <div className="mp-details card">
+      <label><Store size={18}/>{x('business')}
+        {options.length > 1 ? <span className="mp-select">
+          <select name="unit">{options.map(id => <option key={id} value={id}>{title(id)}</option>)}</select>
+          <ChevronDown size={16}/>
+        </span> : options[0] && <><input type="hidden" name="unit" value={options[0]}/><b>{title(options[0])}</b></>}
+      </label>
+      <div><MapPin size={18}/>{x('siteLabel')}<b>{site ? <LocationName id={site}/> : x('allSites')}</b></div>
+      <div><CalendarDays size={18}/>{t('date')}<b>{displayDay(lang,today,true)}</b></div>
+    </div>
+    <div className="mp-actions">
+      <button className="secondary" type="button" onClick={returnToMonth}>{t('cancel')}</button>
+      <button className="primary" type="submit" disabled={!options.length || !note.trim() || !(Number(value) > 0)}>{x('saveCost')}</button>
+    </div>
+  </form>;
 }
 function Line({ name, value }: { name: string; value: string }) {
   return (
