@@ -12,6 +12,7 @@ const productCategories: Record<Kind, string[]> = {
   mini: ['serviceProductJam', 'serviceDispense'],
   noodle: ['serviceProductJam', 'serviceDispense'],
   wash: ['serviceWashCycle', 'serviceLeak'],
+  protein: [], wallMount: [], helmet: [], shoe: [],
   other: ['serviceDispense'],
 };
 

@@ -355,7 +355,8 @@ export const demoService = {
     }
   },
   business(scenario: Scenario, today = businessDay(), market: Market = 'KH') {
-    return createDemo(today, scenario, market);
+    const menuTrial = !!temporaryDemo && new URLSearchParams(window.location.search).get('menuDemo') === '1';
+    return createDemo(today, scenario, market, menuTrial);
   },
   makeId(prefix: string) {
     return prefix + '-' + crypto.randomUUID().slice(0, 8).toUpperCase();

@@ -2,7 +2,7 @@ import { asset } from './assets';
 import { useState, type FormEvent } from 'react';
 import { ArrowDownLeft, Landmark, MinusCircle, Send, WalletCards } from 'lucide-react';
 import { useScreenState } from './screen-state';
-import { readReportScope, reportDates, reportPath, reportPayment, reportRows, searchReceipts } from './business-report';
+import { readReportScope, reportDates, reportItem, reportKindLabel, reportPath, reportPayment, reportRows, searchReceipts } from './business-report';
 import { useApp } from './context';
 import { formatMoney, offsetDay, selectTransactions, total, walletBalances } from './data';
 import { displayDay } from './i18n';
@@ -60,8 +60,7 @@ export function Ledger({ view, id, query = '' }: { view?: string; id?: string; q
   const [search, setSearch] = useScreenState('receipt', '');
   const scope = view === 'report' ? readReportScope(query, state.market, state.currency, today) : undefined;
   const dates = scope && reportDates(scope, today);
-  const params = new URLSearchParams(query);
-  const item = scope?.kind === 'coffee' && params.get('market') === state.market ? params.get('item') : null;
+  const item = reportItem(query, state.market, scope);
   const currency = scope?.currency ?? state.currency;
   const walletLedger = view === 'wallet';
   if ((view === 'machine' || view === 'performance') && !machine) return <Empty/>;
@@ -89,7 +88,7 @@ export function Ledger({ view, id, query = '' }: { view?: string; id?: string; q
         <LinkButton label={t('reportsTab')} to={reportPath(scope)}/>
       </div>}
       {scope && <div className="report-filter-tags">
-        {scope.kind !== 'all' && <span>{t(scope.kind)}</span>}
+        {scope.kind !== 'all' && <span>{reportKindLabel(scope.kind, t)}</span>}
         {scope.location !== 'all' && <span><LocationName id={scope.location}/></span>}
         {scope.machine !== 'all' && <span>{scope.machine}</span>}
         {item && <span>{item}</span>}

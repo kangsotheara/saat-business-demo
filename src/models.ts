@@ -5,7 +5,7 @@ export type Lang = 'km' | 'en' | 'vi' | 'lo';
 export type Currency = 'USD' | 'KHR' | 'VND' | 'LAK';
 export type Market = 'KH' | 'VN' | 'LA';
 export type LocalizedText = readonly [string, string, string?, string?];
-export type Kind = 'water' | 'ice' | 'coffee' | 'detergent' | 'snack' | 'condom' | 'mini' | 'noodle' | 'wash' | 'ev' | 'other';
+export type Kind = 'water' | 'ice' | 'coffee' | 'detergent' | 'snack' | 'condom' | 'mini' | 'protein' | 'wallMount' | 'helmet' | 'shoe' | 'noodle' | 'wash' | 'ev' | 'other';
 export type MachineStatus = 'online' | 'offline';
 export type Scenario = 'normal' | 'offline' | 'empty' | 'error';
 

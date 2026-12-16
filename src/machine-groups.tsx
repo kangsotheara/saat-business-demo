@@ -1,44 +1,10 @@
-import {
-  Car,
-  ChevronDown,
-  Coffee,
-  Droplets,
-  Fuel,
-  Package,
-  Snowflake,
-  Soup,
-  SprayCan,
-  SquareParking,
-  Store,
-  WashingMachine,
-  Wind,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
+import { categoryIcons } from './machine-icons';
 import { useApp } from './context';
 import { groupMachines, type MachineCategory } from './fleet';
 import type { Machine } from './models';
 import { useScreenState } from './screen-state';
 import { MachineCard } from './ui';
-
-const categoryIcons: Record<MachineCategory, LucideIcon> = {
-  water: Droplets,
-  ice: Snowflake,
-  coffee: Coffee,
-  detergent: SprayCan,
-  snack: Store,
-  mini: Store,
-  condom: Package,
-  noodle: Soup,
-  wash: WashingMachine,
-  dryer: Wind,
-  ev: Zap,
-  bay: Car,
-  vacuum: Wind,
-  pump: Fuel,
-  gate: SquareParking,
-  other: Package,
-};
 
 type GroupState = Partial<Record<MachineCategory, { open: boolean; limit: number }>>;
 

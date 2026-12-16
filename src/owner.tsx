@@ -17,6 +17,7 @@ import {
   type PlanLine,
 } from './setup-plan';
 import './setup-plan.css';
+import './reports-screen.css';
 import {
   Calculator,
   ClipboardList,
@@ -595,26 +596,25 @@ export function Profit() {
     r,
     area,
     enabled,
-    sites,
     all: catalog,
     lang,
     set,
-    toast,
     t,
     title,
-    go,
   } = useOwner();
-  const [open, toggle] = useState(false),
-    [add, show] = useState(false);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const [add, show] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [month, monthTo] = useState(today.slice(0, 7));
   const { gross, cost, costs, rows } = useIncome(month);
+  const canEditMonth = month === today.slice(0, 7);
   const options =
     area === 'overview'
       ? enabled.filter((id) => !site || unitSites(r, [id], id, catalog).some((s) => s.id === site))
       : [area];
   return (
     <section className="card pnl3">
-      <button className="row3" onClick={() => toggle(!open)} aria-expanded={open}>
+      <button className="row3" type="button" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
         <i>
           <Wallet size={20} />
         </i>
@@ -624,22 +624,53 @@ export function Profit() {
             {displayMonth(lang, month + '-01')} · {state.currency}
           </small>
         </span>
-        <ChevronDown size={18} />
+        <ChevronRight size={19} />
       </button>
-      {open && (
-        <div className="shop-block">
-          <input
-            aria-label={x('result')}
-            type="month"
-            max={today.slice(0, 7)}
-            value={month}
-            onChange={(e) => {
-              if (e.target.value && e.target.value <= today.slice(0, 7)) monthTo(e.target.value);
-            }}
-          />
-          <Line name={x('sales')} value={money(gross)} />
-          <Line name={x('expenses')} value={money(cost)} />
-          <Line name={x('profit')} value={money(gross - cost)} />
+      <dialog
+        className="reports-sheet performance-sheet"
+        ref={sheet}
+        aria-labelledby="performance-title"
+        onClose={() => { show(false); setSaved(false); }}
+        onClick={(event) => {
+          const dialog = event.currentTarget;
+          if (event.target !== dialog) return;
+          const rect = dialog.getBoundingClientRect();
+          if (event.clientX < rect.left || event.clientX > rect.right ||
+              event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+        }}
+      >
+        <header className="toolbar">
+          <div>
+            <h2 id="performance-title">{x('result')}</h2>
+            <small>{title(area)} · {site ? <LocationName id={site} /> : x('allSites')}</small>
+          </div>
+          <button className="icon-button" type="button" aria-label={t('closeSplitMessage')}
+            onClick={() => sheet.current?.close()}><X size={20} /></button>
+        </header>
+        <div className="performance-body">
+          <div className="performance-month">
+            <input
+              aria-label={x('result')}
+              type="month"
+              max={today.slice(0, 7)}
+              value={month}
+              onChange={(e) => {
+                if (e.target.value && e.target.value <= today.slice(0, 7)) {
+                  monthTo(e.target.value);
+                  setSaved(false);
+                }
+              }}
+            />
+            <b>{state.currency}</b>
+          </div>
+          <div className="performance-net" aria-live="polite">
+            <span>{x('profit')}</span>
+            <strong>{money(gross - cost)}</strong>
+            <div>
+              <Line name={x('sales')} value={money(gross)} />
+              <Line name={x('expenses')} value={money(cost)} />
+            </div>
+          </div>
           {area === 'overview' &&
             enabled.map((id) => (
               <Line
@@ -651,17 +682,20 @@ export function Profit() {
                 )}
               />
             ))}
-          {costs.map((e, i) => (
-            <small key={i}>
-              {title(e.unit)} · {e.note} · {money(e.amount)}
-            </small>
-          ))}
-          {month === today.slice(0, 7) && options.length > 0 && (
-            <button className="secondary" onClick={() => show(!add)}>
-              {add ? t('cancel') : x('expense')}
-            </button>
+          {(costs.length > 0 || (canEditMonth && options.length > 0)) && (
+            <div className="performance-expenses">
+              <h3>{x('expenses')}</h3>
+              {canEditMonth && options.length > 0 && (
+                <button className="secondary" type="button" aria-expanded={add}
+                  onClick={() => { show(!add); setSaved(false); }}>
+                  {!add && <Plus size={17} />}
+                  {add ? t('cancel') : x('expense')}
+                </button>
+              )}
+            </div>
           )}
-          {add && month === today.slice(0, 7) && (
+          {saved && <div className="performance-saved" role="status">{t('saved')}</div>}
+          {add && canEditMonth && (
             <form
               className="stack"
               onSubmit={(e) => {
@@ -684,7 +718,8 @@ export function Profit() {
                   ),
                 );
                 show(false);
-                toast(t('saved'));
+                setSaved(true);
+                sheet.current?.querySelector<HTMLElement>('.performance-body')?.scrollTo(0, 0);
               }}
             >
               <Field label={x('business')}>
@@ -698,7 +733,7 @@ export function Profit() {
               </Field>
               <small>{site ? <LocationName id={site} /> : x('allSites')}</small>
               <Field label={x('note')}>
-                <input required name="note" maxLength={80} pattern=".*\S.*" />
+                <input autoFocus required name="note" maxLength={80} pattern=".*\S.*" />
               </Field>
               <Field label={x('amount') + ' · ' + state.currency}>
                 <input
@@ -713,8 +748,14 @@ export function Profit() {
               <button className="primary">{t('save')}</button>
             </form>
           )}
+          {costs.map((e, i) => (
+            <div className="performance-expense" key={i}>
+              <div>{e.note}<small>{title(e.unit)}</small></div>
+              <b>{money(e.amount)}</b>
+            </div>
+          ))}
         </div>
-      )}
+      </dialog>
     </section>
   );
 }

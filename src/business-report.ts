@@ -70,9 +70,30 @@ export function reportDates(scope: ReportScope, today: string): ReportDates | nu
   return isDate(from) && isDate(to) && from >= oldestReportDate(today) && from <= to && to <= today ? scope.custom : null;
 }
 
+// Preserve the demo's laundry hardware model while reporting each service separately.
+export type ReportKind = Kind | 'dryer';
+export const reportKinds: readonly ReportKind[] = [
+  'water', 'ice', 'wallMount', 'condom', 'detergent', 'snack', 'mini', 'coffee', 'protein',
+  'ev', 'wash', 'dryer', 'helmet', 'shoe',
+  // Legacy types still have historical receipts outside the fourteen-type trial.
+  'noodle', 'other',
+];
+export function reportKind(machine: Machine): ReportKind {
+  return machine.device === 'dryer' ? 'dryer' : machine.kind;
+}
+
+const kindLabels = new Map<string, string>([
+  ['water','reportWater'], ['ice','reportIce'], ['condom','reportCondom'], ['detergent','reportDetergent'],
+  ['snack','reportVending'], ['mini','minibox'], ['coffee','coffeeVending'], ['ev','reportCharger'],
+  ['wash','reportWash'], ['dryer','reportDry'],
+]);
+export function reportKindLabel(kind: string, t: (key: string) => string) {
+  return t(kindLabels.get(kind) ?? kind);
+}
+
 export function matchesReportScope(machine: Machine, scope: ReportScope) {
   return ownsMachine(machine) && (scope.machine === 'all' || machine.id === scope.machine) &&
-    (scope.kind === 'all' || machine.kind === scope.kind) &&
+    (scope.kind === 'all' || reportKind(machine) === scope.kind) &&
     (scope.location === 'all' || (machine.location ?? '') === scope.location);
 }
 
@@ -96,14 +117,27 @@ export function searchReceipts(rows: Transaction[], query: string) {
   });
 }
 
+export const menuKinds = ['mini', 'condom', 'water', 'snack', 'protein', 'coffee', 'wallMount'] as const satisfies readonly Kind[];
+type MenuKind = typeof menuKinds[number];
+type ItemSales = { name: string; quantity: number; gross: number };
+export function isMenuKind(kind: string): kind is MenuKind {
+  return menuKinds.some(value => value === kind);
+}
+
+// Match the historical label within a machine type, even after a menu is edited.
+export function reportItem(query: string, market: Market, scope?: ReportScope) {
+  const params = new URLSearchParams(query);
+  return scope && isMenuKind(scope.kind) && params.get('market') === market ? params.get('item') : null;
+}
+
 export function summarizeReport(transactions: readonly Transaction[], machines: readonly Machine[], scope: ReportScope, today: string, minute = 1439) {
   const dates = reportDates(scope, today);
   const rows = dates ? reportRows(transactions, machines, scope, dates) : [];
   const sums = total(rows);
-  const kindSales = new Map<Kind, number>();
+  const kindSales = new Map<ReportKind, number>();
   const locationSales = new Map<string, number>();
-  const quantities = new Map<Kind, number>();
-  const drinks = new Map<string, { name: string; quantity: number; gross: number }>();
+  const quantities = new Map<ReportKind, number>();
+  const itemsByKind = new Map<MenuKind, Map<string, ItemSales>>();
   const byPayment = { digital: { count: 0, owner: 0 }, cash: { count: 0, owner: 0 } };
   const byId = new Map(machines.map(machine => [machine.id, machine]));
   for (const row of rows) {
@@ -112,15 +146,18 @@ export function summarizeReport(transactions: readonly Transaction[], machines: 
     const location = (row.site===undefined?machine.location:row.site) ?? '';
     byPayment[row.payment].count++;
     byPayment[row.payment].owner += row.owner;
-    if (machine.kind === 'coffee' && row.itemName) {
-      const drink = drinks.get(row.itemName) ?? { name: row.itemName, quantity: 0, gross: 0 };
-      drink.quantity += row.quantity;
-      drink.gross += row.gross;
-      drinks.set(drink.name, drink);
+    if (isMenuKind(machine.kind) && row.itemName) {
+      const items = itemsByKind.get(machine.kind) ?? new Map<string, ItemSales>();
+      const item = items.get(row.itemName) ?? { name: row.itemName, quantity: 0, gross: 0 };
+      item.quantity += row.quantity;
+      item.gross += row.gross;
+      items.set(item.name, item);
+      itemsByKind.set(machine.kind, items);
     }
-    kindSales.set(machine.kind, (kindSales.get(machine.kind) ?? 0) + row.gross);
+    const kind = reportKind(machine);
+    kindSales.set(kind, (kindSales.get(kind) ?? 0) + row.gross);
     locationSales.set(location, (locationSales.get(location) ?? 0) + row.gross);
-    quantities.set(machine.kind, (quantities.get(machine.kind) ?? 0) + row.quantity);
+    quantities.set(kind, (quantities.get(kind) ?? 0) + row.quantity);
   }
   let change: number | null = null;
   let comparison: { dates: ReportDates; amount: number; until?: string } | undefined;
@@ -134,8 +171,14 @@ export function summarizeReport(transactions: readonly Transaction[], machines: 
     comparison = { dates: previousDates, amount: previous, until };
     if (previous > 0) change = (sums.gross - previous) / previous;
   }
-  const menu = [...drinks.values()].sort((a,b) => b.quantity - a.quantity || b.gross - a.gross || a.name.localeCompare(b.name));
-  return { dates, rows, sums, change, comparison, menu, byPayment, quantities: [...quantities], kindSales: rankedGroups(kindSales), locationSales: rankedGroups(locationSales) };
+  const menus = menuKinds.flatMap(kind => {
+    const group = itemsByKind.get(kind);
+    if (!group) return [];
+    const items = [...group.values()].sort((a,b) => b.quantity - a.quantity || b.gross - a.gross || a.name.localeCompare(b.name));
+    return [{ kind, items, gross: items.reduce((sum, item) => sum + item.gross, 0) }];
+  });
+  const menu = menus.find(group => group.kind === 'coffee')?.items ?? [];
+  return { dates, rows, sums, change, comparison, menu, menus, byPayment, quantities: [...quantities], kindSales: rankedGroups(kindSales), locationSales: rankedGroups(locationSales) };
 }
 
 export function reportCsv(rows: readonly Transaction[], scope: ReportScope) {

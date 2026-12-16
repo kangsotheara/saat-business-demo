@@ -51,10 +51,10 @@ export function marketLocations(market: Market): readonly BusinessLocation[] {
     return { id, name, km: name, address: [address, address], pin: { x: pin.x, y: pin.y } };
   });
 }
-export const kinds: Kind[] = ['water', 'ice', 'coffee', 'detergent', 'snack', 'wash', 'ev', 'other', 'noodle', 'condom', 'mini'];
-export const artByKind = Object.fromEntries(kinds.map((kind, index) => [kind, (['noodle', 'condom', 'mini'] as const).some(item => item === kind) ? kinds.indexOf('snack') : index])) as Record<Kind, number>;
+export const kinds: Kind[] = ['water', 'ice', 'coffee', 'detergent', 'snack', 'wash', 'ev', 'other', 'noodle', 'condom', 'mini', 'protein', 'wallMount', 'helmet', 'shoe'];
+export const artByKind = Object.fromEntries(kinds.map((kind, index) => [kind, ['helmet', 'shoe'].includes(kind) ? kinds.indexOf('wash') : kind === 'protein' ? kinds.indexOf('coffee') : ['noodle', 'condom', 'mini', 'wallMount'].includes(kind) ? kinds.indexOf('snack') : index])) as Record<Kind, number>;
 
-const products: [string, Kind, string, Currency][] = [
+const products: [string, Kind, string, Currency, 'dryer'?][] = [
   ['SW-TK001', 'water', 'tk', 'KHR'], ['SI-CM002', 'ice', 'chip', 'KHR'],
   ['EV-AE003', 'ev', 'aeon', 'KHR'], ['WS-PH004', 'wash', 'borey', 'KHR'],
   ['CF-BK005', 'coffee', 'bkk', 'KHR'], ['DT-RK006', 'detergent', 'russey', 'KHR'],
@@ -76,11 +76,12 @@ const platformFullSizeProfiles: Partial<Record<string, FullSizeVendingProfile>> 
   'VM-AE008': { channelCount: 24, cooling: true },
 };
 const otherDemoPrices: Record<Exclude<Kind, 'water'>, number> = {
-  ice: 60, coffee: 170, detergent: 90, snack: 145, condom: 175, mini: 150, noodle: 125, wash: 260, ev: evPriceUsdCents, other: 120,
+  ice: 60, coffee: 170, detergent: 90, snack: 145, condom: 175, mini: 150, protein: 250, wallMount: 125, helmet: 100, shoe: 150, noodle: 125, wash: 260, ev: evPriceUsdCents, other: 120,
 };
 const kindNames: Record<Kind, string> = {
   water: 'Water', ice: 'Ice', coffee: 'Coffee', detergent: 'Clean',
-  snack: 'Full-size Vending', condom: 'Condom Vending', mini: 'Mini Vending', noodle: 'Noodle Locker', wash: 'Wash', ev: 'EV Charge', other: 'Refill',
+  snack: 'Full-size Vending', condom: 'Condom Vending', mini: 'Mini Vending', protein: 'Protein Vending', wallMount: 'Wall Mount Vending',
+  helmet: 'Helmet cleaning vending', shoe: 'Shoe cleaning vending', noodle: 'Noodle Locker', wash: 'Wash', ev: 'EV Charge', other: 'Refill',
 };
 export const supplies: Supply[] = [
   { id: 'filter', name: ['Water filter cartridge','ស្នូលតម្រងទឹក','Lõi lọc nước','ໄສ້ຕອງນ້ຳ'], description: ['Replacement cartridge for SAAT water dispensers.','ស្នូលសម្រាប់ផ្លាស់ប្តូរតម្រងម៉ាស៊ីនទឹក SAAT។','Lõi thay thế cho máy nước SAAT.','ໄສ້ຕອງສຳລັບປ່ຽນໃຫ້ເຄື່ອງນ້ຳ SAAT.'], kinds: ['water'], price: 2500, prices: { USD: 2500, KHR: 100000, VND: 625000, LAK: 550000 }, deliveryUnits: 1, art: 8 },
@@ -102,18 +103,32 @@ function demoFilterSchedule(today: string, installed: string, index: number): Wa
   ];
 }
 
-export function createDemo(today: string, scenario: Scenario = 'normal', market: Market = 'KH'): BusinessData {
+// Only the opt-in menu trial adds machines and product snapshots to the original sample fleet.
+const menuTrialMachines: typeof products = [
+  ['PV-BK017', 'protein', 'bkk', 'KHR'], ['WM-CM018', 'wallMount', 'chip', 'KHR'],
+  ['DR-PH019', 'wash', 'borey', 'KHR', 'dryer'],
+  ['HC-TK020', 'helmet', 'tk', 'KHR'], ['SC-AE021', 'shoe', 'aeon', 'KHR'],
+];
+const menuTrialProducts: Partial<Record<Kind, readonly string[]>> = {
+  mini: ['Green tea', 'Mineral water', 'Iced lemon tea', 'Coconut water'],
+  condom: ['Classic', 'Ultra thin', 'Sensitive', 'Comfort fit'],
+  water: ['Purified water', 'Chilled water', 'Mineral water', 'Alkaline water'],
+  snack: ['Potato chips', 'Green tea', 'Cashew nuts', 'Chocolate wafer', 'Granola bar', 'Rice crackers'],
+  protein: ['Chocolate whey', 'Vanilla whey', 'Banana protein', 'Strawberry protein', 'Matcha protein'],
+  wallMount: ['Pocket tissues', 'Hand wipes', 'Face mask', 'Hand sanitizer'],
+};
+export function createDemo(today: string, scenario: Scenario = 'normal', market: Market = 'KH', menuTrial = false): BusinessData {
   if (scenario === 'empty') return { machines: [], transactions: [], orders: [], tickets: [], alerts: [] };
 
-  const assigned = market === 'KH' ? [...products, ...cambodiaAssignedProducts] : products;
-  const machines: Machine[] = assigned.map(([id, kind, location, originalCurrency], index) => {
+  const assigned = market === 'KH' ? [...products, ...cambodiaAssignedProducts, ...(menuTrial ? menuTrialMachines : [])] : products;
+  const machines: Machine[] = assigned.map(([id, kind, location, originalCurrency, device], index) => {
     const mini = platformMiniProfiles[id];
     const fullSizeVending = platformFullSizeProfiles[id];
     const currency = market === 'KH' ? cambodiaMachineCurrency({ kind, mini }, originalCurrency)
       : kind === 'noodle' ? originalCurrency : markets[market].currency;
     const status = (scenario === 'offline' ? index % 3 !== 0 : index === 3 || index === 8) ? 'offline' : 'online';
     const machine: Machine = {
-      id, name: 'SAAT ' + kindNames[kind], kind, location, currency, ...(mini && { mini }), ...(fullSizeVending && { fullSizeVending }), share: markets[market].revenueSplit ? [85, 90, 100, 80][index % 4] : 100,
+      id, name: device === 'dryer' ? 'SAAT Dry' : 'SAAT ' + kindNames[kind], kind, ...(device && { device }), location, currency, ...(mini && { mini }), ...(fullSizeVending && { fullSizeVending }), share: markets[market].revenueSplit ? [85, 90, 100, 80][index % 4] : 100,
       status, attention: [3, 6, 8].includes(index),
       lastSync: status === 'offline' ? offsetDay(today, -1) + 'T16:40:00+07:00' : today + 'T08:05:00+07:00',
       uptime: index === 11 || kind === 'ice' ? undefined : 96 + ((index * 13) % 39) / 10,
@@ -144,7 +159,7 @@ export function createDemo(today: string, scenario: Scenario = 'normal', market:
     }
     if (kind === 'coffee') machine.measure = { code: 'cups', value: 24 + index * 3 };
     if (kind === 'noodle') machine.lockerCount = sampleLockerCount;
-    if (kind === 'wash') machine.measure = { code: 'cycles', value: 412 };
+    if (kind === 'wash' || kind === 'helmet' || kind === 'shoe') machine.measure = { code: 'cycles', value: 412 };
     if (kind === 'ev') machine.measure = { code: 'power', value: 7.2 };
     if (kind === 'detergent') machine.detergentTanks = { '1': 'available', '2': 'empty', '3': 'available' };
     return machine;
@@ -171,12 +186,15 @@ export function createDemo(today: string, scenario: Scenario = 'normal', market:
           price: platformDetergentPrice(detergentChannel, machine.currency),
         } : sampleMenuItem(machine, n + dayIndex * 5);
         const quantity = machine.kind === 'water' ? 5 + n % 16 : machine.kind === 'ice' ? 1 + n % 5 : 1 + n % 3;
+        const items = menuTrial && market === 'KH' ? menuTrialProducts[machine.kind] : undefined;
+        const slot = items ? (n + Math.floor(indexInDay / 3)) % items.length : 0;
         const gross = quantity * (menu?.price ?? unitPrice);
         transactions.push({
           id: 'TX-' + day.replaceAll('-', '') + '-' + String(index + 1).padStart(2, '0') + '-' + String(indexInDay + 1).padStart(2, '0'),
           day, time: String(hour).padStart(2, '0') + ':' + minute, machineId: machine.id, currency: machine.currency,
           gross, owner: Math.round(gross * machine.share / 100),
           quantity, payment: machine.kind === 'condom' || machine.mini?.billAcceptor === false || (n + dayIndex) % 5 < 3 ? 'digital' : 'cash',
+          ...(items && { menuItemId: machine.kind + '-' + (slot + 1), itemName: items[slot] }),
           ...(menu && { menuItemId: menu.id, itemName: menu.name }),
           ...(detergentChannel && { detergentChannel }),
         });
@@ -229,6 +247,12 @@ export function createDemo(today: string, scenario: Scenario = 'normal', market:
     { id: 'A-9', category: 'service', code: 'routineAlert', destination: 'service', day: offsetDay(today, -2) },
     { id: 'A-10', category: 'news', code: 'newsAlert', destination: 'announcement', day: offsetDay(today, -3) },
   ];
+  if (menuTrial && market === 'KH') {
+    // Keep original seed positions stable. Only the isolated trial omits legacy demo equipment.
+    const fleet = machines.filter(machine => machine.kind !== 'other' && machine.kind !== 'noodle');
+    const ids = new Set(fleet.map(machine => machine.id));
+    return { machines: fleet, transactions: transactions.filter(row => ids.has(row.machineId)), orders, tickets, alerts };
+  }
   return { machines, transactions, orders, tickets, alerts };
 }
 

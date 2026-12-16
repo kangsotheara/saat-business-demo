@@ -32,7 +32,10 @@
 }
 .workspace-line .workspace-select {
   color: #12384b;
-  font-size: 1.04rem;
+  font-size: 1rem;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
   min-width: 0;
   letter-spacing: -0.025em;
 }
@@ -43,12 +46,15 @@
 }
 .workspace-line .workspace-add {
   padding: 6px 12px;
-  color: #006575;
-  background: #deeff2;
-  border-radius: 20px;
+  min-height: 44px;
+  gap: 6px;
+  color: var(--scope-icon);
+  background: var(--scope-tile);
+  border-radius: 11px;
   font-size: 0.84rem;
   flex: none;
 }
+.workspace-add > svg { width: 20px; height: 20px; }
 .store-manage.icon-button {
   border: none;
   width: 33px;

@@ -1,8 +1,25 @@
 .scope3 {
   display: grid;
-  gap: 4px;
-  margin: -4px 0 -6px;
+  --scope-icon: #08697a;
+  --scope-tile: #e4f3f5;
+  --scope-size: 36px;
+  gap: 8px;
+  margin: 0;
   min-width: 0;
+}
+.screen:has(> .scope3) { padding-top: 12px; }
+.scope3 svg.lucide { stroke-width: 1.9; }
+.scope3 svg.lucide.lucide-chevron-down { width: 16px; height: 16px; stroke-width: 2; }
+.scope3 :is(.workspace-select, .site3) > svg:first-child {
+  width: var(--scope-size);
+  height: var(--scope-size);
+  padding: calc((var(--scope-size) - 20px) / 2);
+  border-radius: 11px;
+  color: var(--scope-icon);
+  background: var(--scope-tile);
+}
+@media (max-width: 365px) {
+  .scope3 { --scope-size: 32px; }
 }
 .scope3 .workspace-line {
   margin: 0;
@@ -44,31 +61,32 @@
   font-size: 0.9rem;
 }
 .site3 {
-  font-size: 0.84rem;
-  color: #486477;
   min-width: 0;
-  gap: 6px;
-  min-height: 30px;
-  padding: 0 4px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
 }
 .site3 label {
   display: flex;
   position: relative;
   align-items: center;
-  gap: 5px;
-  min-height: 32px;
-  max-width: 80%;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 0;
+  font-size: .89rem;
+  font-weight: 600;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
+.site3 label:focus-within { outline: 2px solid #00758b; border-radius: 6px; }
 .site3 select {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset: 0 0 0 calc(-10px - var(--scope-size));
+  width: calc(100% + var(--scope-size) + 10px);
   height: 100%;
   opacity: 0;
   cursor: pointer;
 }
-.site3 button,
 .heading3 button {
   font-size: 0.83rem;
   font-weight: 700;
@@ -78,13 +96,24 @@
   flex: none;
   gap: 3px;
 }
-.site3 button:last-child {
-  justify-content: center;
-  background: #e1f0f0;
-  border-radius: 10px;
-  width: 33px;
+/* The plus tile matches the pin, with a full 44px tap target. */
+.site3 button {
+  flex: none;
+  justify-content: flex-end;
+  padding: 0;
+  width: 44px;
+  min-height: 44px;
   margin-left: auto;
+  color: var(--scope-icon);
 }
+.site3 button > svg {
+  width: var(--scope-size);
+  height: var(--scope-size);
+  padding: calc((var(--scope-size) - 18px) / 2);
+  background: var(--scope-tile);
+  border-radius: 11px;
+}
+.site3 button:is(:hover, :focus-visible) > svg { background: #cfeaed; }
 .heading3,
 .line3,
 .metrics3,

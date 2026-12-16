@@ -7,7 +7,8 @@ import {
 } from 'lucide-react';
 import { useApp } from './context';
 import { previewPatch } from './developer-preview';
-import { displayDay, displaySync, translate } from './i18n';
+import { displayDay, displaySync, locale, translate } from './i18n';
+import { reportChartScale } from './chart-scale';
 import { artByKind, formatMoney, offsetDay, total } from './data';
 import type { Currency, Machine, Transaction } from './models';
 import { canManageMachine, machineRole } from './machine-access';
@@ -140,20 +141,27 @@ export function TrendChart({ rows, currency, end, start }: { rows: Transaction[]
         amount:total(rows.filter(row => row.day === start && row.time >= lower && row.time < upper)).gross };
     }));
   }
-  return <SalesBarChart buckets={buckets} amount={total(rows).gross} currency={currency} label="gross"/>;
+  return <SalesBarChart buckets={buckets} amount={total(rows).gross} currency={currency} label="gross" compactAxis/>;
 }
-export function SalesBarChart({ buckets, amount, currency, label }: {
+export function SalesBarChart({ buckets, amount, currency, label, compactAxis = false }: {
+  compactAxis?: boolean;
   buckets: { key: string; label: string; shortLabel?: string; amount: number }[];
   amount: number; currency: Currency; label: string;
 }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
-  const max = Math.max(1,...buckets.map(bucket => bucket.amount));
+  const peak = Math.max(1,...buckets.map(bucket => bucket.amount));
+  const scale = compactAxis ? reportChartScale(peak, currency, locale(lang)) : null;
+  const max = scale?.max ?? peak;
   const active = buckets.find(bucket => bucket.key === selected);
   return <div className="card chart">
     <div className="chart-caption"><span>{t(label)} · {currency}</span><strong aria-live="polite">{active ? active.label + ' · ' + formatMoney(active.amount,currency) : formatMoney(amount,currency)}</strong></div>
     <div className="chart-area">
-      <div className="chart-axis"><span>{formatMoney(max,currency)}</span><span>{formatMoney(Math.round(max / 2),currency)}</span><span>{formatMoney(0,currency)}</span></div>
+      <div className="chart-axis">{scale ? scale.ticks.map(({ value, label }) =>
+        <span key={value} title={formatMoney(value, currency)}>
+          <span aria-hidden="true">{label}</span><span className="sr-only">{formatMoney(value, currency)}</span>
+        </span>
+      ) : [max, Math.round(max / 2), 0].map((value, index) => <span key={index}>{formatMoney(value, currency)}</span>)}</div>
       <div className="bars-grid"><div className="bars">{buckets.map((bucket,index) => <button key={bucket.key} className={selected === bucket.key ? 'active' : ''} onClick={() => setSelected(selected === bucket.key ? null : bucket.key)} aria-pressed={selected === bucket.key} aria-label={bucket.label + ': ' + formatMoney(bucket.amount,currency)} title={bucket.label + ' · ' + formatMoney(bucket.amount,currency)}>
         <span style={{ height: bucket.amount / max * 100 + '%', minHeight: bucket.amount > 0 ? 2 : 0 }}/><small>{bucket.shortLabel ?? (index % Math.max(1,Math.ceil(buckets.length / 5)) === 0 ? bucket.label : '')}</small>
       </button>)}</div></div>
