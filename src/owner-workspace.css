@@ -284,10 +284,8 @@ button:active:not(:disabled) { filter: brightness(.95); }
 .fleet-search-row { display: flex; align-items: stretch; gap: 8px; }
 .fleet-search-row .search-field { min-width: 0; flex: 1; }
 .fleet-search-row .search-field input { min-width: 0; }
-.fleet-search-row .search-field:focus-within,
-.fleet-select:focus-within { border-color: #07697a; box-shadow: inset 0 0 0 1px #07697a; }
-.fleet-search-row .search-field input:focus,
-.fleet-select select:focus { outline: none; }
+.fleet-search-row .search-field:focus-within { border-color: #07697a; box-shadow: inset 0 0 0 1px #07697a; }
+.fleet-search-row .search-field input:focus { outline: none; }
 .fleet-filter-toggle {
   position: relative; flex: 0 0 47px; display: inline-flex;
   align-items: center; justify-content: center; padding: 0 12px;
@@ -301,12 +299,6 @@ button:active:not(:disabled) { filter: brightness(.95); }
   position: absolute; top: -5px; right: -4px;
   display: grid; place-items: center; border-radius: 50%; width: 20px; height: 20px;
   color: white; background: #07697a; font-size: .75rem;
-}
-.fleet-selects { padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: white; }
-.fleet-select { position: relative; border-radius: 10px; border: 1px solid var(--line); }
-.fleet-select select {
-  appearance: none; width: 100%; min-height: 44px; padding: 8px 40px 8px 12px;
-  border: 0; background-color: transparent; text-overflow: ellipsis; font-size: .875rem;
 }
 .fleet-controls .fleet-status {
   grid-template-columns: .76fr 1fr 1fr 1.74fr;
@@ -335,7 +327,7 @@ button:active:not(:disabled) { filter: brightness(.95); }
 }
 .machine-group-items .machine-view-more { background: white; color: #07697a; font-weight: 700; }
 @media (forced-colors: active) {
-  .fleet-search-row .search-field:focus-within, .fleet-select:focus-within { outline: 2px solid Highlight; }
+  .fleet-search-row .search-field:focus-within { outline: 2px solid Highlight; }
 }
 .machine-group-title {
   width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px;

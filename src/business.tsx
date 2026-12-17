@@ -1,5 +1,5 @@
 import { MachineLessons } from './lessons-screen';
-import { lazy, useMemo } from 'react';
+import { lazy, useMemo, useState } from 'react';
 import { useScreenState } from './screen-state';
 import { machineCategory, type MachineCategory } from './fleet';
 import { PageEnd } from './page-end';
@@ -26,7 +26,7 @@ import { markets } from './markets';
 import { machineTransactions } from './machine-sales';
 import { MachineDailySales } from './machine-sales-screen';
 import type { Machine } from './models';
-import { Badge, DataList, Empty, LinkButton, LocationName, MachineCard, MachineName, MapPin,
+import { Badge, DataList, Empty, Field, FormSheet, LinkButton, LocationName, MachineCard, MachineName, MapPin,
   MachineSettingsButton, Notice, ProductArt, Search, Section } from './ui';
 
 const VendingMachinePanel = lazy(() => import('./coffee-noodle-screen').then(module => ({ default: module.VendingMachinePanel })));
@@ -87,40 +87,19 @@ export function Machines({ initial = '' }: { initial?: string }) {
     filtered.sort((a,b) => priority(a) - priority(b) || (fleet.issues.get(a.id)?.due ?? '').localeCompare(fleet.issues.get(b.id)?.due ?? ''));
   }
   const extraFilters = [role, kind, location].filter(item => item !== 'all').length;
-  const [show, setShow] = useScreenState('filtersOpen', false);
+  const [draft, setDraft] = useState<Pick<typeof filters, 'kind' | 'location' | 'role'> | null>(null);
   return <>
     <div className="stack fleet-controls">
       <div className="fleet-search-row">
         <label className="search-field"><Search size={19} aria-hidden="true"/><input type="search" aria-label={t('search')} placeholder={t('fleetPlaceholder')} value={query}
           onChange={event => update({ query: event.target.value })}/></label>
-        <button type="button" className="fleet-filter-toggle" aria-expanded={show}
+        <button type="button" className="fleet-filter-toggle" aria-haspopup="dialog" aria-expanded={draft !== null}
           aria-label={t('filters') + (extraFilters ? ' (' + extraFilters + ')' : '')}
-          onClick={() => setShow(!show)}>
+          onClick={() => setDraft({ kind, location, role })}>
           <SlidersHorizontal size={19} aria-hidden="true"/>
           {extraFilters > 0 && <b>{extraFilters}</b>}
         </button>
       </div>
-      {show && <div className="stack compact fleet-selects">
-        <div className="fleet-select">
-          <select aria-label={t('typeFilter')} value={kind} onChange={event => update({ kind: event.target.value })}>
-            <option value="all">{t('allTypes')}</option>
-            {categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}
-          </select>
-        </div>
-        <div className="fleet-select">
-          <select aria-label={t('locationFilter')} value={location} onChange={event => update({ location: event.target.value })}>
-            <option value="all">{t('allLocations')}</option>
-            {data.locations.map(item => <option key={item.id} value={item.id}>{lang === 'km' ? item.km : item.name}</option>)}
-            <option value="">{t('unassignedLocation')}</option>
-          </select>
-        </div>
-        <div className="fleet-select">
-          <select aria-label={t('allRoles')} value={role} onChange={event => update({ role: event.target.value })}>
-            <option value="all">{t('allRoles')}</option>
-            {['owner','manager','viewer'].map(item => <option key={item} value={item}>{t(item)}</option>)}
-          </select>
-        </div>
-      </div>}
       <div className="segmented-tabs fleet-status" role="group" aria-label={t('filters')}>
         {Object.entries(totals).map(([value, count]) => (
           <button type="button" key={value} data-status={value} aria-pressed={status === value}
@@ -139,6 +118,37 @@ export function Machines({ initial = '' }: { initial?: string }) {
         })}
       </div>
     </div>
+    {draft && <FormSheet title={t('filters')} icon={SlidersHorizontal} onCancel={() => setDraft(null)}>
+      <form className="stack" onSubmit={event => {
+        event.preventDefault();
+        if (draft.kind !== kind || draft.location !== location || draft.role !== role) update(draft);
+        setDraft(null);
+      }}>
+        <Field label={t('type')}>
+          <select value={draft.kind} onChange={event => setDraft({ ...draft, kind: event.target.value })}>
+            <option value="all">{t('allTypes')}</option>
+            {categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}
+          </select>
+        </Field>
+        <Field label={t('fleetLocation')}>
+          <select value={draft.location} onChange={event => setDraft({ ...draft, location: event.target.value })}>
+            <option value="all">{t('allLocations')}</option>
+            {data.locations.map(item => <option key={item.id} value={item.id}>{lang === 'km' ? item.km : item.name}</option>)}
+            <option value="">{t('unassignedLocation')}</option>
+          </select>
+        </Field>
+        <Field label={t('fleetRole')}>
+          <select value={draft.role} onChange={event => setDraft({ ...draft, role: event.target.value })}>
+            <option value="all">{t('allRoles')}</option>
+            {['owner','manager','viewer'].map(item => <option key={item} value={item}>{t(item)}</option>)}
+          </select>
+        </Field>
+        <div className="split-actions">
+          <button type="button" className="secondary" onClick={() => setDraft({ kind: 'all', location: 'all', role: 'all' })}>{t('clear')}</button>
+          <button type="submit" className="primary">{t('applyFilters')}</button>
+        </div>
+      </form>
+    </FormSheet>}
     <div className="fleet-results">
       <span role="status">{filtered.length} {t(filtered.length === 1 ? 'singleResult' : 'listResults')}</span>
       {(extraFilters > 0 || queryText || status !== 'all') && <button type="button" className="fleet-clear" onClick={() => update({ ...defaults, view })}>

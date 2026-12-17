@@ -1,5 +1,8 @@
 export const regionalWords: Record<string, readonly [string, string]> = {
   filters: ["Bộ lọc","ຕົວກອງ"],
+  fleetLocation: ["Vị trí","ສະຖານທີ່"],
+  fleetRole: ["Vai trò","ບົດບາດ"],
+  applyFilters: ["Áp dụng bộ lọc","ນຳໃຊ້ຕົວກອງ"],
   allRoles: ["Tất cả vai trò","ທຸກບົດບາດ"],
   restock: ["Bổ sung hàng","ຕື່ມສິນຄ້າ"],
   simulateReceipt: ["Mô phỏng thanh toán thành công","ຈຳລອງການຊຳລະສຳເລັດ"],

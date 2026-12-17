@@ -8,6 +8,9 @@ import { vietnamTaxCopy } from './vietnam-tax-copy.ts';
 const taxCopy = Object.fromEntries(Object.entries(vietnamTaxCopy).map(([key, value]) => ['tax.' + key, value]));
 const words: Record<string, [string, string]> = {
   filters: ["Filters","តម្រង"],
+  fleetLocation: ["Location","ទីតាំង"],
+  fleetRole: ["Role","តួនាទី"],
+  applyFilters: ["Apply filters","អនុវត្តតម្រង"],
   allRoles: ["All roles","គ្រប់តួនាទី"],
   restock: ["Refill stock","បំពេញស្តុក"],
   simulateReceipt: ["Simulate successful payment","សាកល្បងទូទាត់ជោគជ័យ"],
