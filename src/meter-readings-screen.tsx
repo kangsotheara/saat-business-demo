@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Plus } from 'lucide-react';
+import { Gauge, Plus } from 'lucide-react';
 import { useApp } from './context';
 import { canManageMachine } from './machine-access';
 import { displayDay, locale } from './i18n';
 import { isMeterDay, parseMeterValue, recentMeterUsage, saveMeterReading, type MeterReading, type WaterMeterUnit } from './meter-readings';
 import { machineMeterReadings } from './service';
-import { Field, Section } from './ui';
+import { Field, FormSheet, Section } from './ui';
 
 interface ReadingForm {
   day: string;
@@ -25,6 +25,8 @@ export function MeterReadings({ machineId }: { machineId: string }) {
   const [error, setError] = useState('');
   const number = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 3 });
   const format = (amount: number, unit: string) => number.format(amount / 1000) + ' ' + unit;
+
+  const editing = draft && readings.some(reading => reading.day === draft.day);
 
   function edit(day: string) {
     const reading = readings.find(item => item.day === day);
@@ -63,27 +65,29 @@ export function MeterReadings({ machineId }: { machineId: string }) {
     return <small>{change < 0 ? t('meterNewBaseline') : format(change, unit) + ' · ' + t('meterUsageSince') + ' ' + displayDay(lang, previous)}</small>;
   }
 
-  return <Section title={t('meterReadings')} action={editable && !draft && <button className="text-button" onClick={() => edit(today)}>
+  return <Section title={t('meterReadings')} action={editable && <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => edit(today)}>
     <Plus size={15}/>{t('recordMeterReading')}
   </button>}>
-    {editable && draft && <form className="card pad stack" onSubmit={save}>
-      <p className="section-note">{t('meterHelp')}</p>
-      <Field label={t('date')}><input type="date" required max={today} value={draft.day} onChange={event => edit(event.target.value)}/></Field>
-      <div className="meter-water-fields">
-        <Field label={t('waterMeter')}><input inputMode="decimal" autoFocus maxLength={13} value={draft.water} onChange={event => setDraft({ ...draft, water: event.target.value })}/></Field>
-        <Field label={t('cap')}><select value={draft.waterUnit} onChange={event => setDraft({ ...draft, waterUnit: event.target.value === 'L' ? 'L' : 'm³' })}>
-          <option value="m³">m³</option><option value="L">{t('unitWater')}</option>
-        </select></Field>
-      </div>
-      <Field label={t('electricityMeter') + ' · kWh'}><input inputMode="decimal" maxLength={13} value={draft.electricity}
-        onChange={event => setDraft({ ...draft, electricity: event.target.value })}/></Field>
-      {error && <p className="water-form-error" role="alert">{t(error)}</p>}
-      <div className="split-actions">
-        <button className="secondary" type="button" onClick={() => setDraft(null)}>{t('cancel')}</button>
-        <button className="primary" type="submit">{t('save')}</button>
-      </div>
-      <p className="section-note">{t('waterSettingsDemo')}</p>
-    </form>}
+    {editable && draft && <FormSheet title={t(editing ? 'meterEdit' : 'recordMeterReading')} icon={Gauge} onCancel={() => setDraft(null)}>
+      <form className="stack meter-form" onSubmit={save}>
+        <p className="section-note">{t('meterHelp')}</p>
+        <Field label={t('date')}><input type="date" required max={today} value={draft.day} onChange={event => edit(event.target.value)}/></Field>
+        <div className="meter-water-fields">
+          <Field label={t('waterMeter')}><input inputMode="decimal" data-initial-focus maxLength={13} value={draft.water} onChange={event => setDraft({ ...draft, water: event.target.value })}/></Field>
+          <Field label={t('cap')}><select value={draft.waterUnit} onChange={event => setDraft({ ...draft, waterUnit: event.target.value === 'L' ? 'L' : 'm³' })}>
+            <option value="m³">m³</option><option value="L">{t('unitWater')}</option>
+          </select></Field>
+        </div>
+        <Field label={t('electricityMeter') + ' · kWh'}><input inputMode="decimal" maxLength={13} value={draft.electricity}
+          onChange={event => setDraft({ ...draft, electricity: event.target.value })}/></Field>
+        <p className="section-note">{t('waterSettingsDemo')}</p>
+        {error && <p className="water-form-error" role="alert">{t(error)}</p>}
+        <div className="split-actions">
+          <button className="secondary" type="button" onClick={() => setDraft(null)}>{t('cancel')}</button>
+          <button className="primary" type="submit">{t('save')}</button>
+        </div>
+      </form>
+    </FormSheet>}
     {readings.length > 0 ? <div className="card pad stack">
       <div className="meter-summary">
         {usage.latestWater && <div><span>{t('waterMeter')}</span>
@@ -106,10 +110,10 @@ export function MeterReadings({ machineId }: { machineId: string }) {
               {reading.water && <small>{t('waterMeter')} · {format(reading.water.amount, reading.water.unit === 'L' ? t('unitWater') : 'm³')}</small>}
               {reading.electricity !== undefined && <small>{t('electricityMeter')} · {format(reading.electricity, 'kWh')}</small>}
             </div>
-            {editable && !draft && <button type="button" className="text-button" onClick={() => edit(reading.day)}>{t('meterEdit')}</button>}
+            {editable && <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => edit(reading.day)}>{t('meterEdit')}</button>}
           </li>)}
         </ul>
       </details>
-    </div> : editable && !draft && <p className="section-note">{t('meterHelp')}</p>}
+    </div> : editable && <p className="section-note">{t('meterHelp')}</p>}
   </Section>;
 }

@@ -137,7 +137,7 @@
   box-shadow: 0 0 0 3px #008fad12;
 }
 .access-input :is(input, select) {
-  background: transparent;
+  background-color: transparent;
   border: 0;
   outline: none;
   min-width: 0;
@@ -152,9 +152,6 @@
   inset: 0;
   cursor: pointer;
   padding-inline: 52px 40px;
-}
-.access-input select + svg {
-  margin-left: auto;
 }
 .access-link {
   color: #006e8b;

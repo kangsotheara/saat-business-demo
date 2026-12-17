@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, Check, ChevronRight, ClipboardList, Plus, Wrench } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, ClipboardList, ImagePlus, Plus, Wrench, X } from 'lucide-react';
 import { useScreenState } from './screen-state';
 import { useApp } from './context';
 import { canManageMachine } from './machine-access';
@@ -79,6 +79,27 @@ function ServiceRow({ ticket, to }: { ticket: Ticket; to: string }) {
   </button>;
 }
 
+const maxPhotos = 3;
+function validPhotos(files: File[]) {
+  return files.length <= maxPhotos && files.every(file => file.size <= 1024 * 1024 && file.type.startsWith('image/'));
+}
+
+function PhotoPreview({ file, onRemove, disabled }: { file: File; onRemove: () => void; disabled: boolean }) {
+  const { t } = useApp();
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    if (image.current) image.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return <div className="request-thumbnail">
+    <img ref={image} alt={file.name}/>
+    <button type="button" aria-label={t('remove') + ' ' + file.name} disabled={disabled} onClick={onRemove}>
+      <X size={16} aria-hidden="true"/>
+    </button>
+  </div>;
+}
+
 export function ServiceRequest({ initial, reason }: { initial?: string; reason?: string | null }) {
   const { data, state, t, today, set, toast, go } = useApp();
   const machines = data.machines.filter(canManageMachine);
@@ -98,7 +119,7 @@ export function ServiceRequest({ initial, reason }: { initial?: string; reason?:
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving || !categories.includes(category) || description.trim().length < 5) return;
-    if (files.length > 3 || files.some(file => file.size > 1024 * 1024 || !file.type.startsWith('image/'))) {
+    if (!validPhotos(files)) {
       setError(t('photoError'));
       return;
     }
@@ -146,12 +167,35 @@ export function ServiceRequest({ initial, reason }: { initial?: string; reason?:
       {categories.map(code => <option key={code} value={code}>{t(code)}</option>)}
     </select></Field>
     <Field label={t('description')}><textarea required minLength={5} maxLength={600} rows={4} value={description} onChange={event => setDescription(event.target.value)}/></Field>
-    <Field label={t('photos')}><input type="file" accept="image/*" multiple onChange={event => {
-      setFiles(Array.from(event.target.files ?? []));
-      setError('');
-    }}/></Field>
-    <p className="section-note">{t('photosHint')}</p>
-    {error && <Notice tone="danger">{error}</Notice>}
+    <div className="field request-photos">
+      <div className="toolbar">
+        <span id="request-photos-label">{t('photos')}</span>
+        <span className="request-count" role="status">{files.length}/{maxPhotos}</span>
+      </div>
+      {files.length > 0 && <div className="photo-grid">
+        {files.map((file, index) => <PhotoPreview key={index} file={file} disabled={saving} onRemove={() => {
+          setFiles(files.filter((_, i) => i !== index));
+          setError('');
+        }}/>)}
+      </div>}
+      {files.length < maxPhotos && <label className="request-photo-picker">
+        <input type="file" accept="image/*" multiple disabled={saving}
+          aria-labelledby="request-photos-label request-add" aria-describedby="request-limit request-local"
+          onChange={event => {
+            const additions = Array.from(event.currentTarget.files ?? []);
+            event.currentTarget.value = '';
+            if (!additions.length) return;
+            const next = [...files, ...additions];
+            if (!validPhotos(next)) { setError(t('photoError')); return; }
+            setFiles(next);
+            setError('');
+          }}/>
+        <span className="request-photo-icon"><ImagePlus size={21} aria-hidden="true"/></span>
+        <span><strong id="request-add">{t('addPhotos')}</strong><small id="request-limit">{t('photoLimit')}</small></span>
+      </label>}
+      <p id="request-local" className="section-note">{t('photosHint')}</p>
+      {error && <div role="alert"><Notice tone="danger">{error}</Notice></div>}
+    </div>
     <button type="submit" className="primary" disabled={saving || !categories.length}>{saving ? t('loading') : t('submitRequest')}</button>
   </form>;
 }

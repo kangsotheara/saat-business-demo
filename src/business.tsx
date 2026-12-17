@@ -2,8 +2,9 @@ import { MachineLessons } from './lessons-screen';
 import { lazy, useMemo } from 'react';
 import { useScreenState } from './screen-state';
 import { machineCategory, type MachineCategory } from './fleet';
+import { PageEnd } from './page-end';
 import { MachineGroups } from './machine-groups';
-import { Layers, List, Map as MapIcon, SlidersHorizontal } from 'lucide-react';
+import { Layers, List, Map as MapIcon, SlidersHorizontal, X } from 'lucide-react';
 import { useApp } from './context';
 import { artByKind, kinds } from './data';
 import { displayDay, displaySync } from './i18n';
@@ -25,8 +26,8 @@ import { markets } from './markets';
 import { machineTransactions } from './machine-sales';
 import { MachineDailySales } from './machine-sales-screen';
 import type { Machine } from './models';
-import { Badge, DataList, Empty, FilterBar, LinkButton, LocationName, MachineCard, MachineName, MapPin,
-  Notice, ProductArt, Search, Section, Settings2 } from './ui';
+import { Badge, DataList, Empty, LinkButton, LocationName, MachineCard, MachineName, MapPin,
+  MachineSettingsButton, Notice, ProductArt, Search, Section } from './ui';
 
 const VendingMachinePanel = lazy(() => import('./coffee-noodle-screen').then(module => ({ default: module.VendingMachinePanel })));
 const CoffeeMenuSettings = lazy(() => import('./coffee-noodle-screen').then(module => ({ default: module.CoffeeMenuSettings })));
@@ -51,6 +52,12 @@ export function Machines({ initial = '' }: { initial?: string }) {
   });
   const { query, status, kind, location, role, view, limit } = filters;
   const update = (change: Partial<typeof filters>) => setFilters({ ...filters, limit: pageSize, ...change });
+  function viewCategory(category: MachineCategory) {
+    const next = { ...filters, kind: category, view: 'list', limit: pageSize };
+    // A separate history entry keeps the expanded category and its scroll position on Back.
+    if (initial === category) setFilters(next);
+    go('machines/' + category, { controls: { fleet: next } });
+  }
   const queryText = query.trim().toLocaleLowerCase();
   const locations = useMemo(() => new Map(data.locations.map(item => [item.id, item])), [data.locations]);
   const totals = { all: 0, online: 0, offline: 0, attention: 0 };
@@ -82,46 +89,67 @@ export function Machines({ initial = '' }: { initial?: string }) {
   const extraFilters = [role, kind, location].filter(item => item !== 'all').length;
   const [show, setShow] = useScreenState('filtersOpen', false);
   return <>
-    <div className="card pad stack compact fleet-controls">
-      <label className="search-field"><Search size={19}/><input type="search" aria-label={t('search')} placeholder={t('fleetPlaceholder')} value={query}
-        onChange={event => update({ query: event.target.value })}/></label>
-      <FilterBar value={status} options={Object.entries(totals).map(([value, count]) => ({ value, label: t(value) + ' ' + count }))}
-        onChange={value => update({ status: value })}/>
-      <div className="toolbar">
-        <button type="button" className="plain-link" aria-expanded={show} onClick={() => setShow(!show)}><SlidersHorizontal size={16}/>
-          {t('filters')}{!!extraFilters && ' (' + extraFilters + ')'}</button>
-        <div className="segmented-tabs view-switch" role="group" aria-label={t('machines')}>
-          {(['categories','list','map'] as const).map(mode => {
-            const Icon = mode === 'categories' ? Layers : mode === 'list' ? List : MapIcon;
-            return <button type="button" key={mode} aria-pressed={view === mode} onClick={() => setFilters({ ...filters, view: mode })}><Icon size={16}/>{t(mode)}</button>;
-          })}
-        </div>
+    <div className="stack fleet-controls">
+      <div className="fleet-search-row">
+        <label className="search-field"><Search size={19} aria-hidden="true"/><input type="search" aria-label={t('search')} placeholder={t('fleetPlaceholder')} value={query}
+          onChange={event => update({ query: event.target.value })}/></label>
+        <button type="button" className="fleet-filter-toggle" aria-expanded={show}
+          aria-label={t('filters') + (extraFilters ? ' (' + extraFilters + ')' : '')}
+          onClick={() => setShow(!show)}>
+          <SlidersHorizontal size={19} aria-hidden="true"/>
+          {extraFilters > 0 && <b>{extraFilters}</b>}
+        </button>
       </div>
       {show && <div className="stack compact fleet-selects">
-        <select aria-label={t('typeFilter')} value={kind} onChange={event => update({ kind: event.target.value })}>
-          <option value="all">{t('allTypes')}</option>
-          {categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}
-        </select>
-        <select aria-label={t('locationFilter')} value={location} onChange={event => update({ location: event.target.value })}>
-          <option value="all">{t('allLocations')}</option>
-          {data.locations.map(item => <option key={item.id} value={item.id}>{lang === 'km' ? item.km : item.name}</option>)}
-          <option value="">{t('unassignedLocation')}</option>
-        </select>
-        <select aria-label={t('allRoles')} value={role} onChange={event => update({ role: event.target.value })}>
-          <option value="all">{t('allRoles')}</option>
-          {['owner','manager','viewer'].map(item => <option key={item} value={item}>{t(item)}</option>)}
-        </select>
+        <div className="fleet-select">
+          <select aria-label={t('typeFilter')} value={kind} onChange={event => update({ kind: event.target.value })}>
+            <option value="all">{t('allTypes')}</option>
+            {categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}
+          </select>
+        </div>
+        <div className="fleet-select">
+          <select aria-label={t('locationFilter')} value={location} onChange={event => update({ location: event.target.value })}>
+            <option value="all">{t('allLocations')}</option>
+            {data.locations.map(item => <option key={item.id} value={item.id}>{lang === 'km' ? item.km : item.name}</option>)}
+            <option value="">{t('unassignedLocation')}</option>
+          </select>
+        </div>
+        <div className="fleet-select">
+          <select aria-label={t('allRoles')} value={role} onChange={event => update({ role: event.target.value })}>
+            <option value="all">{t('allRoles')}</option>
+            {['owner','manager','viewer'].map(item => <option key={item} value={item}>{t(item)}</option>)}
+          </select>
+        </div>
       </div>}
+      <div className="segmented-tabs fleet-status" role="group" aria-label={t('filters')}>
+        {Object.entries(totals).map(([value, count]) => (
+          <button type="button" key={value} data-status={value} aria-pressed={status === value}
+            aria-label={t(value) + ' ' + count} onClick={() => update({ status: value })}>
+            <span>{t(value)}</span>
+            <strong>{count}</strong>
+          </button>
+        ))}
+      </div>
+      <div className="segmented-tabs view-switch" role="group" aria-label={t('machines')}>
+        {(['categories','list','map'] as const).map(mode => {
+          const Icon = mode === 'categories' ? Layers : mode === 'list' ? List : MapIcon;
+          return <button type="button" key={mode} aria-pressed={view === mode} onClick={() => setFilters({ ...filters, view: mode })}>
+            <Icon size={17} aria-hidden="true"/>{t(mode)}
+          </button>;
+        })}
+      </div>
     </div>
-    <div className="section-note result-line"><span role="status">{filtered.length} {t(filtered.length === 1 ? 'singleResult' : 'listResults')}</span>
-      {(extraFilters > 0 || queryText || status !== 'all') && <button className="plain-link" onClick={() => update({ ...defaults, view })}>{t('clear')}</button>}
-      <button className="plain-link" onClick={() => go('locations')}>{t('locations')}</button>
+    <div className="fleet-results">
+      <span role="status">{filtered.length} {t(filtered.length === 1 ? 'singleResult' : 'listResults')}</span>
+      {(extraFilters > 0 || queryText || status !== 'all') && <button type="button" className="fleet-clear" onClick={() => update({ ...defaults, view })}>
+        <span><X size={14} aria-hidden="true"/>{t('clear')}</span>
+      </button>}
     </div>
     {view === 'map' ? <LocationMap machines={filtered}/> :
-      view === 'categories' && filtered.length > 0 ? <MachineGroups machines={filtered} label={categoryLabel} pageSize={pageSize}/> :
+      view === 'categories' && filtered.length > 0 ? <MachineGroups machines={filtered} label={categoryLabel} onViewMore={viewCategory}/> :
       filtered.length ? <><div className="stack compact">{filtered.slice(0, limit).map(machine => <MachineCard key={machine.id} machine={machine} actionable/>)}</div>
-        {limit < filtered.length && <button className="secondary full" onClick={() => update({ limit: limit + pageSize })}>{t('more')}</button>}</> :
-      <Empty action={<button className="secondary" onClick={() => update({ ...defaults, view })}>{t('clear')}</button>}/>}
+        {limit < filtered.length && <PageEnd limit={limit} onNext={() => update({ limit: limit + pageSize })}/>}</> :
+      <Empty/>}
   </>;
 }
 
@@ -141,7 +169,7 @@ export function MachineDetail({ id }: { id: string }) {
 }
 
 function MachineDetailContent({ machine }: { machine: Machine }) {
-  const { data, lang, t, today, operationTime, go, state } = useApp();
+  const { data, lang, t, today, operationTime, state } = useApp();
   const { id } = machine;
   if (isWaterMachine(machine)) return <WaterDetail machine={machine}/>;
   if (isIceMachine(machine)) return <IceDetail machine={machine}/>;
@@ -157,6 +185,7 @@ function MachineDetailContent({ machine }: { machine: Machine }) {
     <div className="card machine-hero">
       <ProductArt art={artByKind[machine.kind]} alt={t(machine.kind)}/>
       <div><div className="machine-status-badges"><Badge code={machine.status}/>{operation !== "operationOn" && <Badge code={operation}/>}</div><h2><MachineName machine={machine}/></h2><p><MapPin size={15}/> <LocationName id={machine.location}/></p><small>{machine.id} · {machine.currency}</small></div>
+      <MachineSettingsButton machine={machine}/>
     </div>
     {machine.status==='offline' && <Notice>{t('offlineNotice')}</Notice>}
     {menuVending && <VendingMachinePanel machine={machine}/>}
@@ -171,7 +200,6 @@ function MachineDetailContent({ machine }: { machine: Machine }) {
       <div className="card pad"><DataList entries={[[t('lastService'),machine.maintenance ? displayDay(lang,machine.maintenance.last) : t('unavailable')],[t('nextService'),machine.maintenance ? displayDay(lang,machine.maintenance.next) : t('unavailable')],[t('warranty'),displayDay(lang,machine.warrantyUntil)]]}/></div>
     </Section>
     </>}
-    {canManageMachine(machine) && <button className="secondary full" onClick={() => go('machine-settings/'+id)}><Settings2 size={18}/>{t('settings')}</button>}
   </>;
 }
 

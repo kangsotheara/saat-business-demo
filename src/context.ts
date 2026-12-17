@@ -5,6 +5,8 @@ import type { PreviewData } from './developer-preview';
 import type { fleetSummary } from './fleet';
 import type { DemoState } from './service';
 
+export type ScreenNavigation = { replace?: boolean; controls?: Record<string, unknown> };
+
 export interface AppContext {
   state: DemoState;
   logout: (recover?:boolean)=>void;
@@ -21,7 +23,7 @@ export interface AppContext {
   today: string;
   operationTime: OperationTime;
   toast: (message: string) => void;
-  go: (route: string, options?: { replace?: boolean }) => void;
+  go: (route: string, options?: ScreenNavigation) => void;
 }
 export const Context = createContext<AppContext | null>(null);
 export function useApp(): AppContext {

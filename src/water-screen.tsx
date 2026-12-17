@@ -34,7 +34,7 @@ export function WaterDetail({ machine }: { machine: WaterMachine }) {
     <MachineServiceLinks machineId={machine.id}/>
     <MachineDailySales machine={machine} rows={rows}/>
     <Section title={t('lifetimeTotals')}>
-      <div className="metric-grid water-metrics">
+      <div className="metric-grid water-metrics water-lifetime">
         <Metric icon={Droplet} value={number.format(litres) + ' ' + t('unitWater')} label={t('waterQty')} color="blue"/>
         <Metric icon={Recycle} value={number.format(Math.floor(litres * 2))} label={t('plasticSaved')} foot={t('bottleEquivalent')} color="mint"/>
       </div>

@@ -191,9 +191,9 @@ export function openEquipment(state: DemoState, m: Machine, go: (p: string) => v
 export function PlacementButton({ machine: m }: { machine: Machine }) {
   const { r, go, x, title } = useOwner();
   return (
-    <button className="card row3" onClick={() => go('store/link/' + m.id)}>
-      <i>
-        <ArrowRightLeft size={18} />
+    <button type="button" className="card row3 machine-placement" onClick={() => go('store/link/' + m.id)}>
+      <i aria-hidden="true">
+        <Store size={18} />
       </i>
       <span>
         <b>{title(businessFor(r, m))}</b>
@@ -201,7 +201,7 @@ export function PlacementButton({ machine: m }: { machine: Machine }) {
           <LocationName id={m.location} />
         </small>
       </span>
-      <b>{x('move')}</b>
+      <b className="move-action"><ArrowRightLeft size={17} aria-hidden="true" />{x('move')}</b>
     </button>
   );
 }
@@ -712,7 +712,6 @@ export function AddExpense({query}: {query: string}) {
       <label><Store size={18}/>{x('business')}
         {options.length > 1 ? <span className="mp-select">
           <select name="unit">{options.map(id => <option key={id} value={id}>{title(id)}</option>)}</select>
-          <ChevronDown size={16}/>
         </span> : options[0] && <><input type="hidden" name="unit" value={options[0]}/><b>{title(options[0])}</b></>}
       </label>
       <div><MapPin size={18}/>{x('siteLabel')}<b>{site ? <LocationName id={site}/> : x('allSites')}</b></div>

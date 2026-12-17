@@ -226,7 +226,6 @@ export function AuthScreen({
                           </option>
                         ))}
                       </select>
-                      <ChevronDown size={18} />
                     </div>
                   </div>
                   <div className="access-field">

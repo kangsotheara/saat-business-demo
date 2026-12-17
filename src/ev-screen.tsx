@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowUpRight, Bolt, Radio, Square, Zap } from 'lucide-react';
+import { ArrowUpRight, Bolt, Square, Zap } from 'lucide-react';
 import { MachineServiceLinks } from './service-screen';
 import { useApp } from './context';
 import { canManageMachine } from './machine-access';
@@ -50,7 +50,6 @@ export function EvDetail({ machine }: { machine: Machine }) {
           charging={live.status === 'evCharging'} testCharging={testCharging} onTest={canTestCharge ? () => {
             setTestCharge(testCharging && activeTest ? { ...activeTest, stoppedAt: seconds } : { startedAt: seconds });
           } : undefined}/>
-        <span className="section-note"><Radio size={15}/>{t('evSimulation')}</span>
         <DataList entries={[
           [t('evConnection'), t(machine.status)], [t('evConnector') + ' 1', t(live.connector ?? 'unavailable')],
           [t('evPower'), session ? number.format(session.power) + ' kW' : t('unavailable')],

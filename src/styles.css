@@ -30,6 +30,7 @@ svg{flex-shrink:0}
 .back-button{width:38px;border:0;background:transparent;margin-left:-5px}
 .notification-button b,.cart-button b{position:absolute;top:1px;right:1px;border:2px solid #fff;font:700 9px/15px system-ui;background:#d94862;color:#fff;min-width:18px;height:18px;text-align:center;border-radius:20px}
 .screen-scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#c2d8e1 transparent;overscroll-behavior:contain}
+.page-end{flex:none;height:1px}
 .screen{min-height:100%;display:flex;flex-direction:column;gap:17px;padding:16px 17px 23px;animation:screen-in .19s ease-out}
 @keyframes screen-in{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
 .bottom-nav{flex:none;position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;align-items:end;min-height:70px;background:#fff;border-top:1px solid #dceaf0;padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:3}
@@ -110,7 +111,6 @@ html[lang=en] .hero h1{line-height:1.1;margin-bottom:9px}
 .search-field{width:100%;display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);padding:0 12px;min-height:47px;border-radius:12px;color:#51758b}
 .search-field input{width:100%;padding:0;min-height:44px;border:0;border-radius:0;outline-offset:1px;background:transparent}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:9px}
-.result-line{justify-content:space-between}
 .badge{white-space:normal;max-width:105px;display:inline-flex;align-items:center;gap:4px;padding:3px 6px;background:#e7f2fa;color:#1d678b;border-radius:6px;font-weight:750;font-size:.64rem;line-height:1.4}
 .badge>span{width:5px;height:5px;background:currentColor;border-radius:50%;flex:none}
 .badge.online,.badge.completed,.badge.delivered{background:#e6f8ec;color:#217b4e}
@@ -119,7 +119,7 @@ html[lang=en] .hero h1{line-height:1.1;margin-bottom:9px}
 .attention-dot,.unread-dot{width:8px;height:8px;border-radius:50%;background:#d85750;display:block;flex:none}
 .attention-dot{background:#e39730}
 .alert-row.unread{background:#f2fbfd}
-.machine-hero{display:grid;grid-template-columns:100px 1fr;gap:14px;align-items:center;padding:12px}
+.machine-hero{display:grid;grid-template-columns:82px minmax(0,1fr);gap:13px;align-items:center;padding:14px}
 .machine-status-badges{display:flex;flex-wrap:wrap;gap:5px}
 .machine-hero .product-art{width:100%}
 .machine-hero h2{font-size:1.15rem;margin-top:4px}
@@ -128,6 +128,19 @@ html[lang=en] .hero h1{line-height:1.1;margin-bottom:9px}
 .water-hero{display:grid;gap:12px;padding:14px;background:linear-gradient(150deg,#f0fafc 0%,#fff 70%)}
 .water-machine{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:13px}
 .water-machine .product-art{width:100%}
+.machine-hero > div, .water-machine > div { min-width: 0; overflow-wrap: anywhere; }
+.primary.machine-settings-button {
+  grid-column: 3; grid-row: 1; place-self: start end;
+  min-width: 44px; min-height: 44px; padding: 8px 12px; gap: 6px;
+  font-size: .8rem; font-weight: 750; border-radius: 12px;
+  background: #07697a; border-color: #07697a;
+}
+.primary.machine-settings-button:is(:hover, :focus-visible) { background: #055765; }
+@media (max-width: 395px) {
+  .water-machine, .machine-hero { grid-template-columns: 64px minmax(0, 1fr); gap: 9px; }
+  .primary.machine-settings-button { padding: 8px; }
+  .machine-settings-button span { display: none; }
+}
 .water-machine h2{font-size:1.24rem;font-weight:850}
 .water-machine p{display:flex;gap:5px;align-items:center;margin-top:3px;overflow-wrap:anywhere}
 .water-machine small,.water-machine p{color:var(--muted);font-size:.83rem}
@@ -168,6 +181,15 @@ html[lang=en] .hero h1{line-height:1.1;margin-bottom:9px}
 .report-scope .text-button{margin-top:3px}
 .water-metrics .metric{min-height:113px}
 .water-metrics .metric strong{overflow-wrap:anywhere}
+.water-lifetime .metric {
+  grid-template-columns: auto minmax(0, 1fr); align-items: start; align-content: start;
+  min-height: 0; padding: 13px 10px; row-gap: 5px;
+}
+.water-lifetime .metric .icon-tile { place-self: start; }
+.water-lifetime .metric > small { padding-top: 4px; }
+.meter-form .section-note { margin-top: 0; }
+.meter-form input[type=date] { min-width: 0; max-width: 100%; text-align: left; }
+.meter-form .meter-water-fields { grid-template-columns: minmax(0, 1fr) minmax(94px, .42fr); }
 .meter-water-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(82px,.36fr);gap:8px}
 .meter-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 .meter-summary>div{display:grid;align-content:start;gap:3px}
@@ -237,6 +259,23 @@ html[lang=en] .hero h1{line-height:1.1;margin-bottom:9px}
 .split-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 input,select,textarea{color:var(--ink);border:1px solid #d6e6ee;background:#fff;padding:9px;min-width:0;border-radius:9px;font-size:.82rem}
 select{min-height:39px}
+/* Visible dropdowns share one chevron. Compact selectors use a transparent native overlay. */
+select:not([multiple]):not([size]):not(:where(.site3, .market-switch, .menu-kind, .access-lang) select) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23065c71' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-size: 20px 20px;
+  background-repeat: no-repeat;
+  padding-inline-end: 40px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+select:not([multiple]):not([size]):disabled { cursor: default; }
+@media (forced-colors: active) {
+  select:not([multiple]):not([size]):not(:where(.site3, .market-switch, .menu-kind, .access-lang) select) {
+    appearance: auto; background-image: none; padding-inline-end: 8px;
+  }
+}
 input::placeholder{color:#5b7887}
 input[type=radio],input[type=checkbox]{accent-color:#0085a5;width:19px;height:19px}
 input[type=file]{max-width:100%;font-size:.72rem}
@@ -277,8 +316,31 @@ textarea{resize:vertical}
 .map-marker.amber{background:#a95c15}.map-marker.red{background:#be3c57}
 .map-marker.neutral{background:#587486}
 .map-marker.current{box-shadow:0 0 0 3px #04799167;z-index:1}
-.location-machine>.machine-row{border:0;box-shadow:none}
-.location-remove{margin:0 10px 7px 10px;color:#a83347;min-height:36px}
+.location-machine { overflow: hidden; }
+.location-remove, .location-add {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+  padding: 6px 12px; border: none; font-size: .78rem; font-weight: 700;
+}
+.location-add { background: #e4f5f5; color: #036673; border-radius: 12px; }
+.location-add:hover { background: #d1eeed; }
+.location-remove {
+  margin-inline-start: auto; padding-inline: 14px; background: white; color: #a4334b;
+}
+.location-machine .machine-card { border-bottom: 1px solid var(--line); }
+.location-remove:hover { background: #fff4f6; }
+.location-remove:focus-visible { outline-offset: -4px; }
+.form-sheet .toolbar { margin-bottom: 14px; }
+.form-sheet h2, .location-summary span { display: flex; align-items: center; gap: 8px; }
+.form-sheet h2 svg { color: #05737c; }
+.form-sheet .field :is(input,select) { min-height: 46px; font-size: 1rem; font-weight: 500; }
+.form-sheet .field :is(input,select):focus { border-color: #02717d; outline: 1px solid #02717d; outline-offset: -1px; }
+.form-sheet [role=alert] { color: var(--red); }
+.form-sheet .split-actions { margin-top: 6px; }
+.form-sheet .split-actions button { min-height: 46px; }
+.form-sheet .location-confirm { background: var(--red); border-color: var(--red); }
+.location-summary { display: grid; gap: 5px; background: var(--surface); padding: 14px; margin-bottom: 18px;
+  border-radius: 14px; font-size: .9rem; overflow-wrap: anywhere; }
+.location-summary span { font-size: .82rem; color: var(--muted); }
 .balance{border-radius:18px;background:linear-gradient(115deg,#007ea9,#0a9ab2);color:#fff;padding:17px;display:flex;gap:10px;flex-direction:column}
 .balance>div{display:flex;justify-content:space-between;align-items:center;gap:9px;font-size:.85rem;font-weight:700}
 .balance>strong{font:800 2rem/1.15 system-ui,"Noto Sans Khmer",sans-serif;letter-spacing:-.04em}
@@ -313,6 +375,32 @@ textarea{resize:vertical}
 .timeline li>span{width:21px;height:21px;z-index:1;display:grid;place-items:center;border-radius:50%;background:#edf5f8;color:#00739b;border:1px solid #d4e6ee}
 .timeline li.done>span{background:#dff5ef;border-color:#c9e8df;color:#167a57}
 .timeline li.done>div{color:var(--ink);font-weight:750}
+.request-photos { gap: 7px; }
+.request-count { color: #496370; font-size: .73rem; font-variant-numeric: tabular-nums; }
+.request-photo-picker {
+  position: relative; display: flex; gap: 11px; align-items: center; justify-content: center;
+  padding: 14px 12px; background: #f6fbfb; border: 1px dashed #75aeb6;
+  border-radius: 12px; color: #07697a; cursor: pointer;
+}
+.request-photo-picker:hover { background: #ecf8f8; border-color: #07697a; }
+.request-photo-picker:focus-within { outline: 2px solid #07697a; outline-offset: 2px; }
+.request-photo-picker input[type=file] {
+  position: absolute; inset: 0; width: 100%; height: 100%; padding: 0;
+  opacity: 0; cursor: pointer;
+}
+.request-photo-icon {
+  display: grid; place-items: center; width: 38px; height: 38px;
+  border-radius: 12px; background: #dff3f2; flex: none;
+}
+.request-photo-picker strong { display: block; font-size: .86rem; }
+.request-photo-picker small, .request-photos .section-note { color: #506774; font-weight: 500; }
+.request-thumbnail { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 10px; background: var(--surface); }
+.request-thumbnail img { display: block; width: 100%; height: 100%; }
+.request-thumbnail button {
+  position: absolute; inset: 0 0 auto auto; width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; background: transparent; color: white; padding: 0; outline-offset: -3px;
+}
+.request-thumbnail button svg { box-sizing: content-box; padding: 5px; border-radius: 50%; background: #102e3ee6; }
 .photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .photo-grid img{max-width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
 .saat-logo{display:block;height:auto;aspect-ratio:1;object-fit:contain;flex:none;background:#fff}

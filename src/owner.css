@@ -194,6 +194,29 @@ button.card.grid3 {
   background: white;
   border: 1px solid #e1eaee;
 }
+button.machine-placement { padding-block: 11px; }
+.machine-placement .move-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  max-width: 54%;
+  padding: 8px 12px;
+  border: 1px solid #85bfc5;
+  border-radius: 12px;
+  color: #066475;
+  background: #f2fbfb;
+  font-size: .8rem;
+  font-weight: 750;
+  line-height: 1.4;
+  text-align: center;
+}
+.machine-placement:is(:hover, :focus-visible) .move-action {
+  background: #def4f4;
+  border-color: #07697a;
+}
+.machine-placement:active .move-action { background: #c9e9eb; }
 .list3,
 .pnl3 {
   padding: 0;
@@ -422,7 +445,7 @@ button.card.grid3 {
 .pnl3 input {
   padding: 10px;
   border: 1px solid #cfdee6;
-  background: #f8fbfc;
+  background-color: #f8fbfc;
   border-radius: 10px;
   color: #153340;
   font-size: 1rem;

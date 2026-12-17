@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Activity, ArrowDown, ArrowUpRight, Bell, Building2, Check, ChevronRight, CircleAlert,
-  CreditCard, Droplet, Headphones, House, LayoutGrid, MapPin, Package, QrCode, ReceiptText,
-  Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, TrendingUp, UserRound, Wallet, Wifi,
-  WifiOff, Wrench, type LucideIcon,
+  CreditCard, Droplet, Eye, Headphones, House, LayoutGrid, MapPin, Package, QrCode, ReceiptText,
+  Search, Settings, Settings2, ShieldCheck, ShoppingCart, Sparkles, TrendingUp, UserRound, Wallet, Wifi,
+  WifiOff, Wrench, X, type LucideIcon,
 } from 'lucide-react';
 import { useApp } from './context';
 import { previewPatch } from './developer-preview';
@@ -95,6 +95,31 @@ export function Empty({ message, action }: { message?: string; action?: ReactNod
   const { t } = useApp();
   return <div className="blank card"><IconTile icon={LayoutGrid}/><h3>{t('emptyTitle')}</h3><p>{message ?? t('emptyText')}</p>{action}</div>;
 }
+export function FormSheet({ title, icon: Icon, onCancel, children }: {
+  title: string; icon: LucideIcon; onCancel: () => void; children: ReactNode;
+}) {
+  const { t } = useApp();
+  const titleId = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    element.querySelector<HTMLInputElement>('[data-initial-focus]')?.focus();
+    return () => element.close();
+  }, []);
+
+  return <dialog className="form-sheet" ref={dialog} closedby="any"
+    aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onCancel(); }}>
+    <div className="toolbar">
+      <h2 id={titleId}><Icon size={21} aria-hidden="true"/>{title}</h2>
+      <button type="button" className="icon-button" aria-label={t('closeSplitMessage')} onClick={onCancel}>
+        <X size={20}/>
+      </button>
+    </div>
+    {children}
+  </dialog>;
+}
+
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="field"><span>{label}</span>{children}</label>;
 }
@@ -104,6 +129,15 @@ export function DataList({ entries }: { entries: [ReactNode, ReactNode][] }) {
 export function Notice({ children, tone = 'warn' }: { children: ReactNode; tone?: 'warn' | 'info' | 'danger' }) {
   return <div className={'notice ' + tone}><CircleAlert size={18}/><div>{children}</div></div>;
 }
+export function MachineSettingsButton({ machine }: { machine: Machine }) {
+  const { go, t } = useApp();
+  if (!canManageMachine(machine)) return null;
+  return <button type="button" className="primary machine-settings-button" aria-label={t('settings')}
+    onClick={() => go('machine-settings/' + machine.id)}>
+    <Settings size={19} aria-hidden="true"/><span>{t('settings')}</span>
+  </button>;
+}
+
 export function MachineCard({ machine, actionable }: { machine: Machine; actionable?: boolean }) {
   const { fleet, operationTime, t, go, lang, state } = useApp();
   const operation = machineOperatingState(state, machine, operationTime);
@@ -114,12 +148,19 @@ export function MachineCard({ machine, actionable }: { machine: Machine; actiona
   return <div className={'machine-card' + (actionable ? ' card' : '')}>
     <button className="row machine-row" onClick={() => go('machine/' + machine.id)}>
       <ProductArt art={artByKind[machine.kind]} alt={t(machine.kind)} />
-      <span className="row-content"><strong><MachineName machine={machine}/></strong>
+      <span className="row-content">
+        <strong className="machine-identity">
+          <MachineName machine={machine}/>
+          {role !== 'owner' && <span className={'machine-role ' + role}>
+            {role === 'viewer' ? <Eye size={14} aria-hidden="true"/> : <UserRound size={14} aria-hidden="true"/>}
+            {t(role)}
+          </span>}
+        </strong>
         <small>{machine.id} · <MachineLocation machine={machine}/></small>
         <span className="row-meta">{formatMoney(sums.gross, machine.currency)} <span>· {sums.count} {t('saleCount')}</span></span>
         <small className="sync-line">{t('synced')} {displaySync(lang,machine.lastSync)}</small>
       </span>
-      <span className="row-right">{role !== 'owner' && <Badge code={role}/>}<Badge code={machine.status}/>
+      <span className="row-right"><Badge code={machine.status}/>
         {operation !== 'operationOn' && <Badge code={operation}/>}
       </span><ChevronRight size={15}/>
     </button>

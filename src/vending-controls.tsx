@@ -6,7 +6,7 @@ import { artByKind } from './data';
 import { displayDay, displaySync, locale } from './i18n';
 import { filterDueStatus } from './machine-sales';
 import type { Currency, Machine, VendingControls, WaterFilterStage } from './models';
-import { DataList, Field, LinkButton, MachineLocation, MachineName, MapPin, ProductArt, Section, Settings2 } from './ui';
+import { DataList, Field, LinkButton, MachineLocation, MachineName, MachineSettingsButton, MapPin, ProductArt, Section } from './ui';
 import { machineOperationEnabled, setMachineOperation } from './service';
 import { parseFixedValue } from './water';
 import { canEditMachinePrice, type TankReading } from './vending';
@@ -20,7 +20,7 @@ function vendingPrice(price: number, currency: Currency, language: string) {
 export function VendingHero({ machine, status, price, priceLabel, syncStamp = machine.lastSync, operatingDetails }: {
   machine: Machine; status: string; price: number; priceLabel: string; syncStamp?: string; operatingDetails?: ReactNode;
 }) {
-  const { go, lang, t } = useApp();
+  const { lang, t } = useApp();
   return <div className="card water-hero">
     <div className="water-machine">
       <ProductArt art={artByKind[machine.kind]} alt={t(machine.kind)}/>
@@ -29,6 +29,7 @@ export function VendingHero({ machine, status, price, priceLabel, syncStamp = ma
         <p><MapPin size={15}/><MachineLocation machine={machine}/></p>
         <small>{machine.id}</small>
       </div>
+      <MachineSettingsButton machine={machine}/>
     </div>
     <div className={'water-status ' + status}>
       <Power size={19}/>
@@ -36,9 +37,6 @@ export function VendingHero({ machine, status, price, priceLabel, syncStamp = ma
     </div>
     {operatingDetails}
     <div className="water-detail-price"><span>{t(priceLabel)}</span><strong>{vendingPrice(price, machine.currency, locale(lang))}</strong></div>
-    {canManageMachine(machine) && <div>
-      <button className="primary full" onClick={() => go('machine-settings/' + machine.id)}><Settings2 size={17}/>{t('settings')}</button>
-    </div>}
   </div>;
 }
 
@@ -47,14 +45,11 @@ export function TankStatus({ machine, tank, temperature }: { machine: Machine; t
   const ice = machine.kind === 'ice';
   const label = tank === 'unknown' ? 'unavailable' : tank === 'empty' ? 'tankEmptyReading' : ice ? 'icePresent' : 'waterPresent';
   const number = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 1 });
-  return <>
-    <DataList entries={[
-      [t('evConnection'), t(machine.status)],
-      [t(ice ? 'iceTank' : 'waterTank'), t(label)],
-      ...(ice ? [[t('iceTankTemperature'), temperature === undefined ? t('unavailable') : number.format(temperature) + ' °C'] as [string, string]] : []),
-    ]}/>
-    <p className="section-note">{t('evSimulation')}</p>
-  </>;
+  return <DataList entries={[
+    [t('evConnection'), t(machine.status)],
+    [t(ice ? 'iceTank' : 'waterTank'), t(label)],
+    ...(ice ? [[t('iceTankTemperature'), temperature === undefined ? t('unavailable') : number.format(temperature) + ' °C'] as [string, string]] : []),
+  ]}/>;
 }
 
 export function FilterServiceSchedule({ machineId, filters }: { machineId: string; filters: WaterFilterStage[] }) {

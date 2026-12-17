@@ -6,16 +6,17 @@ import type { Machine } from './models';
 import { useScreenState } from './screen-state';
 import { MachineCard } from './ui';
 
-type GroupState = Partial<Record<MachineCategory, { open: boolean; limit: number }>>;
+const previewSize = 2;
+type GroupState = Partial<Record<MachineCategory, { open: boolean }>>;
 
 export function MachineGroups({
   machines,
   label,
-  pageSize,
+  onViewMore,
 }: {
   machines: Machine[];
   label: (category: MachineCategory) => string;
-  pageSize: number;
+  onViewMore: (category: MachineCategory) => void;
 }) {
   const { fleet, t } = useApp();
   const groups = groupMachines(machines, fleet.issues);
@@ -26,9 +27,9 @@ export function MachineGroups({
         const Icon = categoryIcons[category];
         const total = members.length;
         const offline = total - online;
-        const { open = groups.length === 1, limit = pageSize } = preferences[category] ?? {};
-        const save = (open: boolean, limit: number) =>
-          setPreferences((previous) => ({ ...previous, [category]: { open, limit } }));
+        const { open = groups.length === 1 } = preferences[category] ?? {};
+        const save = (open: boolean) =>
+          setPreferences((previous) => ({ ...previous, [category]: { open } }));
         return (
           <section className="card machine-group" key={category}>
             <h2>
@@ -36,7 +37,7 @@ export function MachineGroups({
                 type="button"
                 className="machine-group-title"
                 aria-expanded={open}
-                onClick={() => save(!open, limit)}
+                onClick={() => save(!open)}
               >
                 <span className={'machine-symbol symbol-' + category}>
                   <Icon size={23} aria-hidden="true" />
@@ -66,12 +67,14 @@ export function MachineGroups({
             </h2>
             {open && (
               <div className="stack compact machine-group-items">
-                {members.slice(0, limit).map((machine) => (
+                {members.slice(0, previewSize).map((machine) => (
                   <MachineCard key={machine.id} machine={machine} actionable />
                 ))}
-                {limit < total && (
-                  <button className="secondary full" onClick={() => save(true, limit + pageSize)}>
-                    {t('more')} · {limit} / {total}
+                {previewSize < total && (
+                  <button type="button" className="secondary full machine-view-more"
+                    aria-label={t('viewMore') + ' · ' + label(category)}
+                    onClick={() => onViewMore(category)}>
+                    {t('viewMore')}
                   </button>
                 )}
               </div>

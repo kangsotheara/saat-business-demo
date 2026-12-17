@@ -1,6 +1,7 @@
 import './receipt-history.css';
 import { asset } from './assets';
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
+import { PageEnd } from './page-end';
+import { useState, type FormEvent } from 'react';
 import { ArrowDownLeft, CalendarDays, ChartNoAxesColumn, Check, Copy, CreditCard, Landmark, MinusCircle, Send, WalletCards } from 'lucide-react';
 import { machineCategory } from './fleet';
 import { categoryIcons } from './machine-icons';
@@ -56,41 +57,6 @@ export function WalletScreen() {
 }
 
 const receiptPageSize = 20;
-
-// Observe the app's scrolling pane. Recheck after each page in case the pane is still underfilled.
-function ReceiptPageEnd({ limit, onNext }: { limit: number; onNext: () => void }) {
-  const marker = useRef<HTMLDivElement>(null);
-  const advance = useEffectEvent(onNext);
-  useEffect(() => {
-    const element = marker.current;
-    if (!element) return;
-    const root = element.closest('main');
-    if (!root) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      const check = () => {
-        if (element.getBoundingClientRect().top <= root.getBoundingClientRect().bottom + 280) advance();
-      };
-      check();
-      root.addEventListener('scroll', check, { passive: true });
-      window.addEventListener('resize', check);
-      return () => {
-        root.removeEventListener('scroll', check);
-        window.removeEventListener('resize', check);
-      };
-    }
-    let active = true;
-    const observer = new IntersectionObserver(entries => {
-      if (active && entries.some(entry => entry.isIntersecting)) {
-        active = false;
-        observer.disconnect();
-        advance();
-      }
-    }, { root, rootMargin: '0px 0px 280px' });
-    observer.observe(element);
-    return () => { active = false; observer.disconnect(); };
-  }, [limit]);
-  return <div className="receipt-page-end" ref={marker} aria-hidden="true"/>;
-}
 
 export function Ledger({ view, id, query = '' }: { view?: string; id?: string; query?: string }) {
   const { data, today, t, state, lang, set, go } = useApp();
@@ -158,7 +124,7 @@ export function Ledger({ view, id, query = '' }: { view?: string; id?: string; q
       aria-label={t('receiptSearch')} onChange={event => { setSearch(event.target.value); setLimit(receiptPageSize); }}/></label>
     <p className="section-note" role="status">{rows.length} {t('saleCount')} · {view==='today' ? t('today') : t('history')}</p>
     {rows.length ? <div className="card grouped">{rows.slice(0,limit).map(row=><TransactionRow row={row} key={row.id} earnings={walletLedger}/>)}</div> : <Empty/>}
-    {limit < rows.length && <ReceiptPageEnd limit={limit} onNext={() => setLimit(limit + receiptPageSize)}/>}
+    {limit < rows.length && <PageEnd limit={limit} onNext={() => setLimit(limit + receiptPageSize)}/>}
   </>;
 }
 export function TransactionDetail({ id }: { id: string }) {

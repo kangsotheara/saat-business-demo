@@ -252,7 +252,7 @@ function App({entry,logout}:{entry:Entry & {restored?:boolean};logout:(recover?:
     return narrow(allData,registry,prefs.enabled,area,site,report);
   }, [allData, prefs, store, screenAddress, area, site,registry]);
   const fleet = useMemo(() => fleetSummary(data.machines, data.tickets, vending, data.transactions, today), [data, vending, today]);
-  const go = useCallback((destination: string, options?: { replace?: boolean }) => {
+  const go = useCallback((destination: string, options?: import('./context').ScreenNavigation) => {
     destination = scopedPath(destination,workspace);
     const previous = route() || prefs.primary;
     if (previous === destination) {
@@ -264,7 +264,7 @@ function App({entry,logout}:{entry:Entry & {restored?:boolean};logout:(recover?:
     } else {
       const history = window.history;
       history.replaceState({ ...history.state, market, scrollTop: scroll.current?.scrollTop ?? 0 }, '');
-      history.pushState({ market, previous }, '', '#/' + destination);
+      history.pushState({ market, previous, controls: options?.controls }, '', '#/' + destination);
     }
     setPath(destination);
   }, [market, workspace, prefs.primary]);
